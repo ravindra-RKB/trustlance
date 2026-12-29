@@ -1,0 +1,26 @@
+{
+  "name": "@trustlance/indexer",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./types": "./src/api/types.ts"
+  },
+  "scripts": {
+    "dev": "ponder dev",
+    "start": "ponder start",
+    "codegen": "ponder codegen",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trustlance/contracts": "workspace:*",
+    "hono": "4.13.28",
+    "ponder": "0.18.10",
+    "viem": "2.58.15"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.2",
+    "typescript": "5.9.3"
+  }
+}
