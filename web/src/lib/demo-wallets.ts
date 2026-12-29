@@ -3,7 +3,7 @@
  * requests to the local node; there is no private key in this code. They announce themselves through EIP-6963
  * exactly like a browser extension, so the app treats them like any other wallet.
  */
-import type { Address, EIP1193RequestFn, Hex } from "viem";
+import { numberToHex, type Address, type EIP1193RequestFn, type Hex } from "viem";
 
 const DEMO_ACCOUNTS: { id: string; name: string; address: Address; color: string }[] = [
   {
@@ -68,6 +68,7 @@ class DemoProvider {
   constructor(
     private readonly address: Address,
     private readonly rpcUrl: string,
+    private readonly chainId: number,
   ) {}
 
   on(event: string, listener: Listener) {
@@ -89,6 +90,10 @@ class DemoProvider {
         return [this.address];
       case "eth_accounts":
         return access.granted() ? [this.address] : [];
+      case "eth_chainId":
+        // A wallet knows its own network. Asking the node would disconnect the user after a reload when that one
+        // request gets lost.
+        return numberToHex(this.chainId);
       case "wallet_requestPermissions":
         access.grant();
         return [
@@ -130,7 +135,7 @@ const icon = (color: string, label: string) =>
 
 let announced = false;
 
-export function announceDemoWallets(rpcUrl: string) {
+export function announceDemoWallets(rpcUrl: string, chainId: number) {
   if (announced || typeof window === "undefined") return;
   announced = true;
   const details = DEMO_ACCOUNTS.map(({ id, name, address, color }) =>
@@ -141,7 +146,7 @@ export function announceDemoWallets(rpcUrl: string) {
         rdns: `local.trustlance.${id}`,
         icon: icon(color, id.startsWith("juror") ? id.slice(-1) : name.charAt(6)),
       }),
-      provider: new DemoProvider(address, rpcUrl),
+      provider: new DemoProvider(address, rpcUrl, chainId),
     }),
   );
   const announce = () => {

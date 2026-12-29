@@ -55,7 +55,7 @@ Choices the brief left open, and why each one was made. The rule was: take the s
 - **wagmi 2 and TypeScript 5.9 instead of the newest majors.** RainbowKit 2.2 requires wagmi 2, and `eslint-config-next` 16 does not support TypeScript 6 yet.
 - **Contracts are deployed one transaction at a time (`--slow`).** Sent together, Anvil sometimes mined them out of order and left the rest queued forever.
 - **The start script waits up to five minutes for each part** and says so every 30 seconds. A crash is reported at once; the limit is only for a part that hangs. The first limit of two minutes was too short on a busy computer.
-- **A refused Anvil start is repeated, up to five times.** Windows sometimes refuses a free port for a few seconds (`os error 10013`). The cause was not found, so the start script handles it and says what it is doing.
+- **A refused Anvil start is repeated, up to five times.** Windows sometimes refuses a free port for a few seconds (`os error 10013`). In one test run, Edge and the indexer were refused in the same second while Anvil was running. A security program that filters local connections is the likely reason, but this is not proven. The start script handles it and says what it is doing.
 - **A Sepolia deployment writes a draft first.** Foundry writes the addresses before anything is sent. The file that the apps read is only created after the broadcast succeeded, so a simulation can never leave addresses of contracts that do not exist.
 - **The local index is kept in memory.** The local chain is new on every start, so an index on disk would describe jobs that no longer exist. It also starts faster.
 - **The local stack runs the indexer with `ponder start`, not `ponder dev`.** The hot reload of `ponder dev` can close the in-memory database while a sync task still writes to it, which ends the whole stack. The price is a restart of `pnpm dev` after a change to the indexer. The web app still reloads by itself.
@@ -65,7 +65,7 @@ Choices the brief left open, and why each one was made. The rule was: take the s
 
 - **Settings are read when the server starts,** not at build time. One build runs against any deployment, and the end-to-end tests use the real production build.
 - **The two main flows are also tested against the development server** (`pnpm test:e2e:dev`). React runs effects twice there, which once closed every confirmation dialog while all tests of the production build passed.
-- **Demo wallets forward to Anvil's unlocked accounts.** They announce themselves like browser extensions (EIP-6963) and contain no private key. They exist only on chain 31337.
+- **Demo wallets forward to Anvil's unlocked accounts.** They announce themselves like browser extensions (EIP-6963) and contain no private key. They exist only on chain 31337. Like a real wallet they know their own chain, so one lost request to the node cannot disconnect anyone after a reload.
 - **Buttons follow the contract, lists follow the indexer.** The indexer can lag, so the app reads the contract before it offers an action, and it uses the time of the latest block instead of the computer's clock.
 - **Amounts that other people can change are read again right before signing.** If a client approves another milestone while the withdraw dialog is open, the dialog shows the new amount and asks again. Otherwise the text would promise less than the contract pays.
 - **The vote commitment is computed in the browser.** Calling the contract's `hashVote` through an RPC provider would show the provider the vote.

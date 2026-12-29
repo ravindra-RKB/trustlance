@@ -121,6 +121,23 @@ async function selector(signature: string) {
   return keccak256(stringToHex(signature)).slice(2, 10);
 }
 
+test("a reload keeps the wallet connected while the node does not answer", async ({ browser }) => {
+  const client = await openAs(browser, "Client", "/jobs");
+  let blocked = 0;
+  await client.route("http://127.0.0.1:18545/**", (route) => {
+    blocked++;
+    return route.abort("accessdenied");
+  });
+  await client.reload();
+  await expect(client.getByRole("banner").getByRole("button", { name: "Client" })).toBeVisible();
+
+  // The balance on the jury page is still read from the node, so requests really were blocked.
+  await client.goto("/jury");
+  await expect(client.getByRole("banner").getByRole("button", { name: "Client" })).toBeVisible();
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await client.context().close();
+});
+
 test("a wallet on another network gets a prompt to switch", async ({ page }) => {
   await page.addInitScript((address) => {
     let chainId = "0x1";

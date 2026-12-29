@@ -23,7 +23,7 @@ const walletTheme = {
 export function Providers({ config, children }: { config: AppConfig; children: ReactNode }) {
   const [wagmiConfig] = useState(() => {
     // Before wagmi starts, so that it finds the demo wallet again when a page is reloaded.
-    if (config.chainId === LOCAL_CHAIN_ID) announceDemoWallets(config.rpcUrl);
+    if (config.chainId === LOCAL_CHAIN_ID) announceDemoWallets(config.rpcUrl, config.chainId);
     return createWagmiConfig(config);
   });
   const [queryClient] = useState(

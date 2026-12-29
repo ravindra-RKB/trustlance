@@ -20,6 +20,8 @@ pnpm dev
 
 It is built for Windows (x64), macOS and Linux (x64 and arm64); so far it was only run on Windows. There, keep the project in a folder with a short path such as `C:\dev\trustlance`, because Node.js cannot read package files behind paths of 260 characters or more. The first page you open takes longer, because Next.js compiles pages on demand. `pnpm build` followed by `pnpm preview` runs the same demo with the faster production build.
 
+If Windows reports `EACCES` or `os error 10013` for a port on `127.0.0.1`, something on the computer blocks the local connection for a moment, for example a security program. The start script tries again by itself.
+
 **Try a dispute:** connect as _Demo: Client_, open **Booking page for a climbing gym** and dispute the milestone in review. Open the case, press **Draw jurors**, and vote with the three juror wallets that were picked. Each wallet can be used in its own browser profile or by switching wallets.
 
 ## What it looks like
@@ -118,14 +120,14 @@ A tie, too few revealed votes or a failed draw always ends in a 50/50 split, so 
 
 From real runs on 29 December 2026, on Windows 11 with Node.js 24.11.1. Nothing here is estimated.
 
-| Check                                                  | Result                                                                                                                                                                        |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contract tests                                         | **114 passed, 0 failed**: 88 unit, 16 attack, 6 fuzz (512 runs each) and 4 invariant tests (4,096 calls each)                                                                 |
-| Contract tests, CI profile                             | **114 passed, 0 failed** with 2,000 runs per fuzz test and 24,576 calls per invariant                                                                                         |
-| Coverage of `contracts/src`                            | **100%** of lines (556/556), statements (694/694), branches (143/143) and functions (82/82)                                                                                   |
-| Slither 0.11.6                                         | **0 high**, 8 medium, 14 low, 11 informational; each one is [explained](docs/SECURITY.md#slither)                                                                             |
-| Browser tests                                          | **10 passed, 0 failed** in 6.6 minutes: both main flows, refund, settlement, form errors, contract errors, wrong network, accessibility in light and dark mode, phone screens |
-| Format, lint, type checks, ABI check, production build | pass                                                                                                                                                                          |
+| Check                                                  | Result                                                                                                                                                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contract tests                                         | **114 passed, 0 failed**: 88 unit, 16 attack, 6 fuzz (512 runs each) and 4 invariant tests (4,096 calls each)                                                                                              |
+| Contract tests, CI profile                             | **114 passed, 0 failed** with 2,000 runs per fuzz test and 24,576 calls per invariant                                                                                                                      |
+| Coverage of `contracts/src`                            | **100%** of lines (556/556), statements (694/694), branches (143/143) and functions (82/82)                                                                                                                |
+| Slither 0.11.6                                         | **0 high**, 8 medium, 14 low, 11 informational; each one is [explained](docs/SECURITY.md#slither)                                                                                                          |
+| Browser tests                                          | **11 passed, 0 failed** in 3.2 minutes: both main flows, refund, settlement, form errors, contract errors, wrong network, a node that does not answer, accessibility in light and dark mode, phone screens |
+| Format, lint, type checks, ABI check, production build | pass                                                                                                                                                                                                       |
 
 About two thirds of the random calls in the invariant tests are rejected by the contracts, as they should be: actors try things at the wrong time or without the right.
 
