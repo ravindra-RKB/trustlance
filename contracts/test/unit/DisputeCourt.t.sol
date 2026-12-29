@@ -137,6 +137,31 @@ contract DisputeCourtTest is Base {
         assertEq(_draw(second).length, 3);
     }
 
+    /// @dev The draw runs inside the VRF callback, which gets 1,000,000 gas in the deploy script. Here almost
+    ///      everyone in a large pool is busy, so every attempt is used and each storage slot is cold.
+    function test_Draw_WorstCaseFitsTheCallbackGasLimit() public {
+        _addJurors(60);
+        for (uint256 i; i < 19; ++i) {
+            uint256 id = _dispute(_submittedJob(1, 1), 0);
+            randomness.fulfillWith(court.getDispute(id).requestId, i);
+        }
+        uint256 worst;
+        for (uint256 word; word < 20; ++word) {
+            uint256 snapshot = vm.snapshotState();
+            uint256 id = _dispute(_submittedJob(1, 1), 0);
+            uint256 requestId = court.getDispute(id).requestId;
+            vm.cool(address(court));
+            vm.prank(address(randomness));
+            uint256 before = gasleft();
+            court.fulfillRandomness(requestId, uint256(keccak256(abi.encode(word))));
+            uint256 used = before - gasleft();
+            if (used > worst) worst = used;
+            vm.revertToState(snapshot);
+        }
+        emit log_named_uint("worst draw gas", worst);
+        assertLt(worst, 1_000_000);
+    }
+
     function test_RetryDraw_Reverts() public {
         Escrow escrow = _submittedJob(1, 1 ether);
         uint256 id = _dispute(escrow, 0);
