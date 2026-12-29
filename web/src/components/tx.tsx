@@ -121,31 +121,37 @@ function TxDialog({ plan: initialPlan, onClose }: { plan: TxPlan; onClose: () =>
     return () => dialog?.close();
   }, []);
 
-  /** Puts the contract's current amount into the plan. Resolves to true when it differs from what was shown. */
-  const refreshAmount = useCallback(
-    async ({ live }: TxPlan) => {
-      if (!live) return false;
+  /** The same plan when the contract still holds the amount shown, otherwise a plan with the current amount. */
+  const withCurrentAmount = useCallback(
+    async (shown: TxPlan): Promise<TxPlan> => {
+      if (!shown.live) return shown;
+      const { address, abi, functionName, args, amount, replan } = shown.live;
       const current = (await readContract(wagmi, {
-        address: live.address,
-        abi: live.abi as Abi,
-        functionName: live.functionName,
-        args: live.args,
+        address,
+        abi: abi as Abi,
+        functionName,
+        args,
         chainId: config.chainId,
       })) as bigint;
       // Nothing left: the simulation before signing says so in plain words.
-      if (current === live.amount || current === 0n) return false;
-      setPlan(live.replan(current));
-      return true;
+      return current === amount || current === 0n ? shown : replan(current);
     },
     [config.chainId, wagmi],
   );
 
   // The page behind the dialog can be a few seconds old.
   useEffect(() => {
-    refreshAmount(initialPlan).catch(() => {
-      // Read again before signing, where a failure is shown.
-    });
-  }, [initialPlan, refreshAmount]);
+    let active = true;
+    withCurrentAmount(initialPlan).then(
+      (current) => active && setPlan(current),
+      () => {
+        // Read again before signing, where a failure is shown.
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [initialPlan, withCurrentAmount]);
 
   // A rough network fee for the first step. Later steps cannot be estimated before the first is mined.
   useEffect(() => {
@@ -175,7 +181,9 @@ function TxDialog({ plan: initialPlan, onClose }: { plan: TxPlan; onClose: () =>
   async function run(from: number) {
     let index = from;
     try {
-      if (await refreshAmount(plan)) {
+      const current = await withCurrentAmount(plan);
+      if (current !== plan) {
+        setPlan(current);
         setStatus({ kind: "review", changed: true });
         return;
       }

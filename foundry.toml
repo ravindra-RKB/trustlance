@@ -20,6 +20,7 @@ via_ir = false
 fs_permissions = [
   { access = "read-write", path = "./deployments" },
   { access = "read-write", path = "./.logs/e2e-deployments" },
+  { access = "read-write", path = "./.logs/sepolia-draft" },
 ]
 
 [fuzz]

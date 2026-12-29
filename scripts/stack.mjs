@@ -37,8 +37,8 @@ const MAX_ROOT = 120;
 const color = (code, text) => (process.stdout.isTTY ? `\u001b[${code}m${text}\u001b[0m` : text);
 const step = (text) => console.log(`${color(35, "trustlance")} ${text}`);
 
-/** Starts a long-running process and prefixes its output. */
-function start(name, command, args, { cwd = ROOT, env = {}, quiet = false } = {}) {
+/** Starts a long-running process and prefixes its output. `onExit` returns true when it handled the exit. */
+function start(name, command, args, { cwd = ROOT, env = {}, quiet = false, onExit } = {}) {
   const child = spawn(command, args, {
     cwd,
     env: { ...process.env, ...env },
@@ -58,7 +58,8 @@ function start(name, command, args, { cwd = ROOT, env = {}, quiet = false } = {}
   }
   child.on("error", (error) => fail(`${name} could not start: ${error.message}`));
   child.on("exit", (code) => {
-    if (!stopping) fail(`${name} stopped unexpectedly (code ${code}).\n${child.recentOutput}`);
+    if (!stopping && !onExit?.(child))
+      fail(`${name} stopped unexpectedly (code ${code}).\n${child.recentOutput}`);
   });
   children.push(child);
   return child;
@@ -148,6 +149,32 @@ const rpc = async (method, params = []) => {
   return (await response.json()).result;
 };
 
+/** Windows now and then refuses a free port for a few seconds (os error 10013), so that start is repeated. */
+async function startAnvil(attempt = 1) {
+  const refused = await new Promise((resolve) => {
+    let ready = false;
+    start("anvil", foundryBinary("anvil"), ["--port", String(PORTS.anvil)], {
+      quiet: true,
+      onExit: ({ recentOutput }) => {
+        if (ready || attempt === 5 || !/os error (10013|10048)/.test(recentOutput)) return false;
+        resolve(true);
+        return true;
+      },
+    });
+    waitFor("Anvil", async () => (await rpc("eth_chainId")) === "0x7a69", 30).then(
+      () => {
+        ready = true;
+        resolve(false);
+      },
+      (error) => fail(error.message),
+    );
+  });
+  if (!refused) return;
+  step(`Port ${PORTS.anvil} was refused. Trying again (${attempt + 1} of 5)`);
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  await startAnvil(attempt + 1);
+}
+
 /** Path of a package's CLI script, so it can be started with `node` on every platform. */
 function cli(workspace, pkg, file) {
   const { resolve } = createRequire(path.join(ROOT, workspace, "package.json"));
@@ -182,8 +209,7 @@ async function main() {
   if (problems.some(Boolean)) throw new Error(problems.filter(Boolean).join("\n"));
 
   step("Starting Anvil");
-  start("anvil", foundryBinary("anvil"), ["--port", String(PORTS.anvil)], { quiet: true });
-  await waitFor("Anvil", async () => (await rpc("eth_chainId")) === "0x7a69", 30);
+  await startAnvil();
 
   step("Building and deploying the contracts");
   await mkdir(DEPLOYMENTS, { recursive: true });
