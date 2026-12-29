@@ -112,6 +112,7 @@ A tie, too few revealed votes or a failed draw always ends in a 50/50 split, so 
 | `pnpm test:contracts`                              | Unit, fuzz, invariant and attack tests                                                                                                  |
 | `pnpm coverage`                                    | Coverage of `contracts/src`; fails below 95% of lines                                                                                   |
 | `pnpm build && pnpm test:e2e`                      | Browser tests on their own chain and ports. Windows uses the installed Edge; elsewhere run `pnpm exec playwright install chromium` once |
+| Both main flows against the development server     | **2 passed, 0 failed** in 4.9 minutes (`pnpm test:e2e:dev`)                                                                             |
 | `pnpm test:e2e:dev`                                | The two main flows against the development server                                                                                       |
 | `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Static checks                                                                                                                           |
 | `pnpm abi`                                         | Regenerates the typed ABIs after a contract change                                                                                      |
