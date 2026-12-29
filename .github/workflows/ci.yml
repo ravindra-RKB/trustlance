@@ -71,7 +71,7 @@ jobs:
   web:
     name: Build and end-to-end tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -83,6 +83,8 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      # React runs effects twice in development, so `pnpm dev` can break while the production build works.
+      - run: pnpm test:e2e:dev
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

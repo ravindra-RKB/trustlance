@@ -29,7 +29,7 @@ export default defineConfig({
     command: "node scripts/stack.mjs --e2e",
     // Printed when every part is ready, including the indexer.
     wait: { stdout: /TrustLance is running/ },
-    timeout: 300_000,
+    timeout: 420_000,
     reuseExistingServer: false,
     gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     stdout: "pipe",

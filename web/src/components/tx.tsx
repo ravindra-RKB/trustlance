@@ -227,7 +227,11 @@ function TxDialog({ plan: initialPlan, onClose }: { plan: TxPlan; onClose: () =>
         // A running transaction continues in the wallet, so the dialog must not hide it.
         if (busy) event.preventDefault();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        // The event arrives late. In development React runs effects twice (open, close, open), so the event of
+        // the first round arrives when the dialog is open again.
+        if (!event.currentTarget.open) onClose();
+      }}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-lg bg-surface p-0 text-ink shadow-2xl"
     >
       <div className="p-6 sm:p-7">

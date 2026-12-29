@@ -1,8 +1,9 @@
 // Starts the whole project with one command: Anvil, contracts, demo jobs, indexer and web app.
 //
-//   node scripts/stack.mjs            development servers with demo jobs      (pnpm dev)
-//   node scripts/stack.mjs --production  the same with the production build      (pnpm preview)
-//   node scripts/stack.mjs --e2e      production build, own ports, no demo jobs (used by Playwright)
+//   node scripts/stack.mjs               development server with demo jobs      (pnpm dev)
+//   node scripts/stack.mjs --production  the same with the production build     (pnpm preview)
+//   node scripts/stack.mjs --e2e         production build, own ports, no demo jobs (pnpm test:e2e)
+//   node scripts/stack.mjs --e2e --dev   the same with the development server   (pnpm test:e2e:dev)
 //   add --no-web to leave the web app out
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -15,7 +16,7 @@ import { PERSONAS } from "./lib/personas.mjs";
 import { seed } from "./seed.mjs";
 
 const E2E = process.argv.includes("--e2e");
-const PRODUCTION = E2E || process.argv.includes("--production");
+const PRODUCTION = process.argv.includes("--production") || (E2E && !process.argv.includes("--dev"));
 const PORTS = E2E
   ? { anvil: 18545, indexer: 42169, web: 3100 }
   : {
@@ -127,18 +128,31 @@ async function freePort(port, seconds = 15) {
   return problem;
 }
 
-async function waitFor(name, check, seconds = 120) {
-  const deadline = Date.now() + seconds * 1000;
-  while (Date.now() < deadline && !stopping) {
+/**
+ * Waits until a program answers. A crash is noticed at once by `start`, so the limit is only for a program that
+ * hangs. It is generous, because a busy computer can need minutes for what normally takes seconds.
+ */
+async function waitFor(name, check, seconds = 300) {
+  const started = Date.now();
+  let nextNote = 30;
+  while (Date.now() - started < seconds * 1000 && !stopping) {
     try {
       if (await check()) return;
     } catch {
       // Not up yet.
     }
+    if (Date.now() - started > nextNote * 1000 && !stopping) {
+      step(`Still waiting for ${name} (${nextNote} seconds)`);
+      nextNote += 30;
+    }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  if (!stopping) throw new Error(`${name} was not ready after ${seconds} seconds.`);
+  if (!stopping)
+    throw new Error(`Gave up on ${name} after ${seconds} seconds. It runs, but it does not answer.`);
 }
+
+/** An answer that never comes must not block the wait. */
+const get = (url) => fetch(url, { signal: AbortSignal.timeout(10_000) });
 
 const rpc = async (method, params = []) => {
   const response = await fetch(RPC_URL, {
@@ -161,7 +175,7 @@ async function startAnvil(attempt = 1) {
         return true;
       },
     });
-    waitFor("Anvil", async () => (await rpc("eth_chainId")) === "0x7a69", 30).then(
+    waitFor("Anvil", async () => (await rpc("eth_chainId")) === "0x7a69").then(
       () => {
         ready = true;
         resolve(false);
@@ -268,8 +282,8 @@ async function main() {
       },
     },
   );
-  const indexerReady = waitFor("The indexer", async () => {
-    const status = await (await fetch(`${INDEXER_URL}/status`)).json();
+  const indexerReady = waitFor("the indexer", async () => {
+    const status = await (await get(`${INDEXER_URL}/status`)).json();
     return status.main.block.number >= seededBlock;
   });
 
@@ -302,7 +316,7 @@ async function main() {
       },
     },
   );
-  const webReady = waitFor("The web app", async () => (await fetch(`${WEB_URL}/api/health`)).ok);
+  const webReady = waitFor("the web app", async () => (await get(`${WEB_URL}/api/health`)).ok);
   await Promise.all([indexerReady, webReady]);
   if (stopping) return;
 
