@@ -128,6 +128,7 @@ From real runs on 29 December 2026, on Windows 11 with Node.js 24.11.1. Nothing 
 | Coverage of `contracts/src`                            | **100%** of lines (556/556), statements (694/694), branches (143/143) and functions (82/82)                                                                                                                |
 | Slither 0.11.6                                         | **0 high**, 8 medium, 14 low, 11 informational; each one is [explained](docs/SECURITY.md#slither)                                                                                                          |
 | Browser tests                                          | **11 passed, 0 failed** in 3.2 minutes: both main flows, refund, settlement, form errors, contract errors, wrong network, a node that does not answer, accessibility in light and dark mode, phone screens |
+| Fresh clone                                            | `pnpm install --frozen-lockfile` and `pnpm dev` work; it was running after 92 seconds with all 7 demo jobs. Ctrl+C stopped every process within 2 seconds                                                  |
 | Format, lint, type checks, ABI check, production build | pass                                                                                                                                                                                                       |
 
 About two thirds of the random calls in the invariant tests are rejected by the contracts, as they should be: actors try things at the wrong time or without the right.
