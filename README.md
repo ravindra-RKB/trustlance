@@ -18,7 +18,7 @@ pnpm dev
 
 `pnpm dev` starts a local Anvil chain, deploys the contracts, creates demo jobs, and runs the indexer and the web app. When it says **TrustLance is running**, open <http://localhost:3000>, press **Connect wallet** and pick a demo wallet such as **Demo: Client**. The demo wallets use Anvil's unlocked test accounts and contain no private key.
 
-It is built for Windows (x64), macOS and Linux (x64 and arm64); so far it was only run on Windows. There, keep the project in a folder with a short path such as `C:\dev\trustlance`, because Node.js cannot read package files behind paths of 260 characters or more. The first page you open takes longer, because Next.js compiles pages on demand. `pnpm build` followed by `pnpm preview` runs the same demo with the faster production build.
+It is built for Windows (x64), macOS and Linux (x64 and arm64); so far it was run on Windows and, in CI, on Linux (x64). On Windows, keep the project in a folder with a short path such as `C:\dev\trustlance`, because Node.js cannot read package files behind paths of 260 characters or more. The first page you open takes longer, because Next.js compiles pages on demand. `pnpm build` followed by `pnpm preview` runs the same demo with the faster production build.
 
 If Windows reports `EACCES` or `os error 10013` for a port on `127.0.0.1`, something on the computer blocks the local connection for a moment, for example a security program. The start script tries again by itself.
 
@@ -129,11 +129,12 @@ From real runs on 29 December 2026, on Windows 11 with Node.js 24.11.1. Nothing 
 | Slither 0.11.6                                         | **0 high**, 8 medium, 14 low, 11 informational; each one is [explained](docs/SECURITY.md#slither)                                                                                                          |
 | Browser tests                                          | **11 passed, 0 failed** in 3.2 minutes: both main flows, refund, settlement, form errors, contract errors, wrong network, a node that does not answer, accessibility in light and dark mode, phone screens |
 | Fresh clone                                            | `pnpm install --frozen-lockfile` and `pnpm dev` work; it was running after 92 seconds with all 7 demo jobs. Ctrl+C stopped every process within 2 seconds                                                  |
+| GitHub Actions on Ubuntu                               | All four jobs passed: static checks, contract tests with coverage, Slither, and the build with both browser suites                                                                                         |
 | Format, lint, type checks, ABI check, production build | pass                                                                                                                                                                                                       |
 
 About two thirds of the random calls in the invariant tests are rejected by the contracts, as they should be: actors try things at the wrong time or without the right.
 
-**Not verified:** a deployment to the real Sepolia network, Chainlink VRF with a real subscription, WalletConnect and Pinata with real keys, macOS and Linux, and the GitHub Actions workflow, which has not run on GitHub yet. The Sepolia script was tested against a local chain with Sepolia's chain ID.
+**Not verified:** a deployment to the real Sepolia network, Chainlink VRF with a real subscription, WalletConnect and Pinata with real keys, and macOS. The Sepolia script was tested against a local chain with Sepolia's chain ID.
 
 ## Deploying to Sepolia
 
