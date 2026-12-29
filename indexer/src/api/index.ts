@@ -344,7 +344,8 @@ app.get("/api/disputes", async (c) => {
 
 app.get("/api/disputes/:id", async (c) => {
   const id = Number(c.req.param("id"));
-  if (!Number.isInteger(id) || id < 1 || id > 2 ** 31 - 1) return c.json({ error: "Invalid dispute id" }, 400);
+  if (!Number.isInteger(id) || id < 1 || id > 2 ** 31 - 1)
+    return c.json({ error: "Invalid dispute id" }, 400);
   const [row] = await db.select().from(dispute).where(eq(dispute.id, id));
   if (!row) return c.json({ error: "Dispute not found" }, 404);
 

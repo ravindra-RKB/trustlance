@@ -35,7 +35,8 @@ const args = [
 ];
 if (process.argv.includes("--broadcast")) {
   args.push("--broadcast");
-  if (process.env.ETHERSCAN_API_KEY) args.push("--verify", "--etherscan-api-key", process.env.ETHERSCAN_API_KEY);
+  if (process.env.ETHERSCAN_API_KEY)
+    args.push("--verify", "--etherscan-api-key", process.env.ETHERSCAN_API_KEY);
 } else {
   console.log("Simulation only. Add --broadcast to send the transactions.");
 }

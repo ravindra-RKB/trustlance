@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --canvas: #f3f2f7;
+  --surface: #ffffff;
+  --sunken: #e9e7f0;
+  --ink: #1b1430;
+  --muted: #5a5270;
+  --line: #d6d2e2;
+  --accent: #c6f135;
+  --accent-strong: #b3dd22;
+  --accent-ink: #1b1430;
+  --link: #4a2fd0;
+
+  --funded: #4a2fd0;
+  --submitted: #8a4f00;
+  --approved: #1a6638;
+  --disputed: #b0241c;
+  --resolved: #0a5880;
+  --refunded: #5a5270;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #120d1d;
+  --surface: #1c152b;
+  --sunken: #0c0814;
+  --ink: #f1eef8;
+  --muted: #aba3c1;
+  --line: #372d4e;
+  --link: #b9a9ff;
+
+  --funded: #b9a9ff;
+  --submitted: #f0b65c;
+  --approved: #82d99e;
+  --disputed: #ff9d93;
+  --resolved: #7fcaf2;
+  --refunded: #aba3c1;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-link: var(--link);
+  --color-funded: var(--funded);
+  --color-submitted: var(--submitted);
+  --color-approved: var(--approved);
+  --color-disputed: var(--disputed);
+  --color-resolved: var(--resolved);
+  --color-refunded: var(--refunded);
+
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid color-mix(in oklab, var(--muted) 70%, transparent);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0.55rem 0.75rem;
+  }
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--disputed);
+  }
+
+  .prose-link {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* The tally: one stick per job, one notch per milestone, cut to the size of each payment. */
+  .tally {
+    display: flex;
+    gap: 3px;
+  }
+  .tally-part {
+    position: relative;
+    min-width: 0.9rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--tone);
+    clip-path: polygon(
+      0 0,
+      calc(50% - var(--notch, 5px)) 0,
+      50% var(--notch, 5px),
+      calc(50% + var(--notch, 5px)) 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+    transition: background-color 240ms ease;
+  }
+  .tally-part:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+  .tally-part:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+  /* Patterns repeat what the colour says, for people who cannot tell the colours apart. */
+  .tally-part[data-state="Submitted"] {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--tone) 0 6px,
+      color-mix(in oklab, var(--tone) 45%, var(--surface)) 6px 12px
+    );
+  }
+  .tally-part[data-state="Disputed"] {
+    background: linear-gradient(
+      to right,
+      var(--tone) calc(50% - 2px),
+      var(--surface) calc(50% - 2px) calc(50% + 2px),
+      var(--tone) calc(50% + 2px)
+    );
+  }
+  .tally-part[data-state="Refunded"] {
+    background: color-mix(in oklab, var(--tone) 35%, var(--surface));
+  }
+
+  dialog::backdrop {
+    background: rgb(12 8 20 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

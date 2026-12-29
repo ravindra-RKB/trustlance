@@ -1,4 +1,6 @@
 /** @type {import("prettier").Config} */
-export default {
+const config = {
   printWidth: 110,
 };
+
+export default config;

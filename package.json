@@ -7,10 +7,11 @@
   "type": "module",
   "packageManager": "pnpm@9.15.4",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "node scripts/stack.mjs",
+    "preview": "node scripts/stack.mjs --production",
     "build": "pnpm --filter @trustlance/web build",
     "format": "prettier --write . && pnpm --filter @trustlance/contracts format",
     "format:check": "prettier --check . && pnpm --filter @trustlance/contracts format:check",
@@ -21,6 +22,7 @@
     "test:contracts": "pnpm --filter @trustlance/contracts test",
     "coverage": "pnpm --filter @trustlance/contracts coverage",
     "test:e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs",
     "deploy:sepolia": "node scripts/deploy-sepolia.mjs"
   },
   "devDependencies": {
