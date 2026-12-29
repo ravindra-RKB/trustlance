@@ -219,12 +219,15 @@ async function main() {
     process.execPath,
     [
       cli("indexer", "ponder", "dist/esm/bin/ponder.js"),
-      "dev",
+      // Not "dev": its hot reload can close the in-memory database while a sync task still writes to it,
+      // which ends the process. Restart after a change to the indexer.
+      "start",
+      "--schema",
+      "trustlance",
       "--port",
       String(PORTS.indexer),
       "--hostname",
       "127.0.0.1",
-      "--disable-ui",
       "--log-level",
       process.env.PONDER_LOG_LEVEL || "warn",
     ],

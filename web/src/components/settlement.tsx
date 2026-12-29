@@ -70,7 +70,7 @@ export function SettlementPanel({
           agree.
         </p>
       )}
-      <Button variant="quiet" className="mt-3 -ml-3" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="quiet" className="mt-3" aria-expanded={open} onClick={() => setOpen(!open)}>
         {offer ? "Make a different offer" : "Make an offer"}
       </Button>
       {open && (

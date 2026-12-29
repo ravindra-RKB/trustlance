@@ -54,9 +54,33 @@ export type JobSummary = {
 
 export type JobListResponse = { items: JobSummary[]; total: number };
 
+/** Everything that can appear in the history of a job. */
+export type ActivityType =
+  | "JobCreated"
+  | "Applied"
+  | "FreelancerInvited"
+  | "InvitationWithdrawn"
+  | "JobAccepted"
+  | "JobCancelled"
+  | "JobCompleted"
+  | "WorkSubmitted"
+  | "MilestoneApproved"
+  | "MilestoneClaimed"
+  | "MilestoneRefunded"
+  | "DeadlineExtended"
+  | "DisputeOpened"
+  | "EvidenceSubmitted"
+  | "JurorsDrawn"
+  | "ResolvedByCourt"
+  | "ResolvedByAgreement"
+  | "SettlementProposed"
+  | "SettlementAccepted"
+  | "Withdrawn"
+  | "Rated";
+
 export type ActivityDto = {
   id: string;
-  type: string;
+  type: ActivityType;
   actor: Hex | null;
   position: number | null;
   detail: string | null;

@@ -12,7 +12,7 @@ export default function JobsPage() {
         <PageHeader title="Find work">
           <p>The full payment for every job here is already locked in its contract.</p>
         </PageHeader>
-        <ButtonLink href="/jobs/new" variant="secondary">
+        <ButtonLink href="/jobs/new" variant="secondary" className="mb-8">
           Post a job
         </ButtonLink>
       </div>

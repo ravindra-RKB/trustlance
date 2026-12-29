@@ -9,14 +9,14 @@ import { useAccount } from "wagmi";
 import { useAppConfig } from "./config-provider";
 
 const VARIANTS = {
-  primary: "bg-accent text-accent-ink hover:bg-accent-strong",
-  secondary: "border border-ink/50 bg-transparent text-ink hover:bg-sunken",
-  danger: "border border-disputed bg-transparent text-disputed hover:bg-disputed/10",
-  quiet: "bg-transparent text-link underline underline-offset-4 hover:bg-sunken px-3",
+  primary: "px-5 bg-accent text-accent-ink hover:bg-accent-strong",
+  secondary: "px-5 border border-ink/50 bg-transparent text-ink hover:bg-sunken",
+  danger: "px-5 border border-disputed bg-transparent text-disputed hover:bg-disputed/10",
+  quiet: "-mx-3 px-3 bg-transparent text-link underline underline-offset-4 hover:bg-sunken",
 } as const;
 
 export const buttonClass = (variant: keyof typeof VARIANTS = "primary") =>
-  `inline-flex min-h-11 items-center justify-center rounded-md px-5 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${VARIANTS[variant]}`;
+  `inline-flex min-h-11 items-center justify-center rounded-md py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${VARIANTS[variant]}`;
 
 export function Button({
   variant = "primary",

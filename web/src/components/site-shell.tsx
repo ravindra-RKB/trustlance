@@ -61,13 +61,15 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b bg-canvas">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-2 sm:gap-x-4 sm:px-6">
         <Logo />
         <nav aria-label="Main" className="ml-4 hidden lg:block">
           <ul className="flex">{links}</ul>
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <ThemeToggle />
+          <span className="hidden lg:block">
+            <ThemeToggle />
+          </span>
           <WalletButton />
           <button
             type="button"
@@ -90,6 +92,7 @@ export function SiteHeader() {
         </div>
         <nav id="mobile-menu" aria-label="Main" hidden={!open} className="w-full pb-2 lg:hidden">
           <ul>{links}</ul>
+          <ThemeToggle labelled />
         </nav>
       </div>
     </header>
@@ -121,7 +124,7 @@ function WalletButton() {
         return (
           <Button variant="secondary" onClick={openAccountModal} className="gap-2 px-3 sm:px-4">
             {label && <span>{label}</span>}
-            <span className={`font-mono text-sm ${label ? "hidden sm:inline" : ""}`}>
+            <span className={`font-mono text-xs sm:text-sm ${label ? "hidden sm:inline" : ""}`}>
               {shortAddress(account.address)}
             </span>
           </Button>

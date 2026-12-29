@@ -134,14 +134,14 @@ export async function seed({ rpcUrl, deployment, jobs = true }) {
   // 2. In progress: one milestone paid, one waiting for review.
   const active = await createJob(client, {
     title: "Booking page for a climbing gym",
-    description: "A responsive booking page with a weekly timetable, waiting list and confirmation e-mail.",
+    description: "A responsive booking page with a weekly timetable, waiting list and confirmation email.",
     category: "Development",
     skills: ["Next.js", "TypeScript", "Accessibility"],
     hire: freelancer,
     milestones: [
       ["Timetable view", "0.8"],
       ["Booking form", "1.2"],
-      ["E-mail confirmation", "0.5"],
+      ["Email confirmation", "0.5"],
     ],
   });
   await accept(active, freelancer);
@@ -220,14 +220,14 @@ export async function seed({ rpcUrl, deployment, jobs = true }) {
     "I shoot and design for makers, so I can also retouch the photos.",
   ]);
   await createJob(secondClient, {
-    title: "Write onboarding e-mails for a budgeting app",
-    description: "Five short e-mails for the first two weeks. Friendly, plain English, no jargon.",
+    title: "Write onboarding emails for a budgeting app",
+    description: "Five short emails for the first two weeks. Friendly, plain English, no jargon.",
     category: "Writing",
-    skills: ["Copywriting", "E-mail"],
+    skills: ["Copywriting", "Email"],
     token: "usd",
     milestones: [
-      ["Outline and first e-mail", "150"],
-      ["Remaining four e-mails", "450"],
+      ["Outline and first email", "150"],
+      ["Remaining four emails", "450"],
     ],
   });
   await createJob(client, {

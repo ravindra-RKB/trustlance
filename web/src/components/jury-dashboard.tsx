@@ -251,10 +251,10 @@ function Rules({ terms }: { terms: NonNullable<ReturnType<typeof useCourtTerms>>
       <ol className="list-decimal space-y-2.5 pl-5 marker:font-semibold">
         <li>{plural(3, "juror")} are drawn. Nobody who is part of the job can be picked.</li>
         <li>
-          For {formatDuration(terms.commitPeriod)} they cast a sealed vote that nobody can read or copy.
+          They have {formatDuration(terms.commitPeriod)} to cast a sealed vote that nobody can read or copy.
         </li>
         <li>
-          For another {formatDuration(terms.revealPeriod)} they reveal it. Not revealing costs the locked
+          Then they have {formatDuration(terms.revealPeriod)} to reveal it. Not revealing costs the locked
           stake.
         </li>
         <li>

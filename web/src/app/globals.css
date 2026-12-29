@@ -161,13 +161,14 @@
       color-mix(in oklab, var(--tone) 45%, var(--surface)) 6px 12px
     );
   }
-  .tally-part[data-state="Disputed"] {
-    background: linear-gradient(
-      to right,
-      var(--tone) calc(50% - 2px),
-      var(--surface) calc(50% - 2px) calc(50% + 2px),
-      var(--tone) calc(50% + 2px)
-    );
+  /* A crack that runs down from the notch: one stick, broken, and not two sticks. */
+  .tally-part[data-state="Disputed"]::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 calc(50% - 9px);
+    width: 18px;
+    background: var(--canvas);
+    clip-path: polygon(7px 0, 14px 36%, 5px 58%, 10px 100%, 13px 100%, 9px 60%, 18px 34%, 11px 0);
   }
   .tally-part[data-state="Refunded"] {
     background: color-mix(in oklab, var(--tone) 35%, var(--surface));

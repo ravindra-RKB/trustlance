@@ -13,6 +13,7 @@ import {
 } from "ponder:schema";
 import { type Address, zeroAddress } from "viem";
 import { parseMetadata } from "./metadata";
+import type { ActivityType } from "./api/types";
 
 type Db = Context["db"];
 type EscrowEvent = {
@@ -30,7 +31,7 @@ const VOTES = ["None", "Client", "Freelancer"] as const;
 async function log(
   db: Db,
   event: EscrowEvent,
-  type: string,
+  type: ActivityType,
   extra: { actor?: Address; position?: bigint; detail?: string; jobId?: Address } = {},
 ) {
   await db.insert(activity).values({

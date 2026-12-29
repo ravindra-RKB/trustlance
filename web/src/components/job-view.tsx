@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ActivityDto, JobDetail, MilestoneDto, MilestoneState } from "@trustlance/indexer/types";
+import type {
+  ActivityDto,
+  ActivityType,
+  JobDetail,
+  MilestoneDto,
+  MilestoneState,
+} from "@trustlance/indexer/types";
 import type { Address } from "viem";
 import { useAccount } from "wagmi";
 import { acceptJobPlan, applyPlan, cancelJobPlan, invitePlan, withdrawInvitationPlan } from "@/lib/actions";
@@ -297,13 +303,14 @@ function HiringPanel({
 function describe({ type, position, detail }: ActivityDto, token: Token): string {
   const name = position === null ? "" : `milestone ${position + 1}`;
   // Functions, because `detail` means something else for each type: a link, a date, an amount or a share.
-  const texts: Record<string, () => string> = {
+  const texts: Record<ActivityType, () => string> = {
     JobCreated: () => "created the job and locked the money",
     Applied: () => "applied",
     FreelancerInvited: () => "was invited",
     InvitationWithdrawn: () => "The invitation was withdrawn",
     JobAccepted: () => "accepted the job",
     JobCancelled: () => "The client cancelled the job",
+    JobCompleted: () => "The job was completed and counts for both profiles",
     WorkSubmitted: () => `Work was delivered for ${name}`,
     MilestoneApproved: () => `The client approved ${name}`,
     MilestoneClaimed: () => `The freelancer claimed ${name} after the review period`,
@@ -318,9 +325,10 @@ function describe({ type, position, detail }: ActivityDto, token: Token): string
     SettlementProposed: () =>
       `offered to pay the freelancer ${percent(Number(detail ?? 0))} of the open milestones`,
     SettlementAccepted: () => `accepted the offer of ${percent(Number(detail ?? 0))} for the freelancer`,
+    Rated: () => `gave ${detail} out of 5 stars`,
     Withdrawn: () => `withdrew ${money(detail ?? "0", token)}`,
   };
-  return texts[type]?.() ?? type;
+  return texts[type]();
 }
 
 function Activity({ items, token }: { items: ActivityDto[]; token: Token }) {

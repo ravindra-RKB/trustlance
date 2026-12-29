@@ -55,7 +55,7 @@ export function WithdrawPanel({
           </Field>
         </div>
       )}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
         <Button onClick={submit}>Withdraw</Button>
         <Button
           variant="quiet"

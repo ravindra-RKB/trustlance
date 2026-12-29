@@ -1,3 +1,4 @@
+import type { ActivityType } from "./src/api/types";
 import { index, onchainEnum, onchainTable, primaryKey } from "ponder";
 
 export const milestoneState = onchainEnum("milestone_state", [
@@ -89,7 +90,7 @@ export const activity = onchainTable(
   (t) => ({
     id: t.text().primaryKey(),
     jobId: t.hex().notNull(),
-    type: t.text().notNull(),
+    type: t.text().$type<ActivityType>().notNull(),
     actor: t.hex(),
     position: t.integer(),
     detail: t.text(),
