@@ -1,0 +1,39 @@
+{
+  "name": "trustlance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Decentralized freelance escrow with milestone payments and juror-resolved disputes. Unaudited, testnet only.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/stack.mjs",
+    "build": "pnpm --filter @trustlance/web build",
+    "format": "prettier --write . && pnpm --filter @trustlance/contracts format",
+    "format:check": "prettier --check . && pnpm --filter @trustlance/contracts format:check",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r --workspace-concurrency=1 typecheck && tsc -p e2e/tsconfig.json",
+    "abi": "node scripts/generate-abi.mjs",
+    "abi:check": "node scripts/generate-abi.mjs --check",
+    "test:contracts": "pnpm --filter @trustlance/contracts test",
+    "coverage": "pnpm --filter @trustlance/contracts coverage",
+    "test:e2e": "playwright test",
+    "deploy:sepolia": "node scripts/deploy-sepolia.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.12.2",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "viem": "2.58.15"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": []
+  }
+}

@@ -1,0 +1,48 @@
+# Lives at the repository root because pnpm installs the Solidity libraries in ./node_modules.
+[profile.default]
+src = "contracts/src"
+test = "contracts/test"
+script = "contracts/script"
+out = "contracts/out"
+cache_path = "contracts/cache"
+broadcast = "contracts/broadcast"
+libs = ["node_modules"]
+remappings = [
+  "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+  "forge-std/=node_modules/forge-std/src/",
+]
+auto_detect_remappings = false
+solc_version = "0.8.30"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+fs_permissions = [
+  { access = "read-write", path = "./deployments" },
+  { access = "read-write", path = "./.logs/e2e-deployments" },
+]
+
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 32
+depth = 128
+fail_on_revert = false
+
+[profile.ci.fuzz]
+runs = 2000
+
+[profile.ci.invariant]
+runs = 128
+depth = 192
+
+[fmt]
+line_length = 110
+tab_width = 4
+bracket_spacing = true
+
+[lint]
+# Every time window here is a day or longer, so a few seconds of validator drift do not matter.
+exclude_lints = ["block-timestamp"]
+lint_on_build = false

@@ -1,0 +1,28 @@
+{
+  "name": "@trustlance/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./abi": "./abi/generated.ts"
+  },
+  "scripts": {
+    "build": "forge build --root ..",
+    "test": "forge test --root ..",
+    "coverage": "node ../scripts/coverage.mjs",
+    "format": "forge fmt --root ..",
+    "format:check": "forge fmt --root .. --check",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1"
+  },
+  "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "@foundry-rs/cast": "1.7.1",
+    "@foundry-rs/forge": "1.7.1",
+    "forge-std": "https://github.com/foundry-rs/forge-std/archive/refs/tags/v1.18.0.tar.gz",
+    "typescript": "5.9.3"
+  }
+}
