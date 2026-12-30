@@ -39,6 +39,8 @@ async function shoot(page, url, name, { fullPage = false, prepare } = {}) {
 const { items: jobs } = await (await fetch(`${API}/api/jobs?limit=100`)).json();
 const { items: cases } = await (await fetch(`${API}/api/disputes`)).json();
 const job = jobs.find((item) => item.status === "active" && item.demo);
+const finished = jobs.find((item) => item.status === "completed" && item.demo);
+const dispute = cases.find((item) => item.demo);
 
 const visitor = await open({});
 await shoot(visitor, "/", "landing", {
@@ -46,6 +48,8 @@ await shoot(visitor, "/", "landing", {
 });
 await shoot(visitor, "/jobs", "jobs");
 await shoot(visitor, "/profile/0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC", "profile");
+await shoot(visitor, "/proof", "proof");
+await shoot(visitor, `/jobs/${finished.id}/receipt`, "statement");
 
 const client = await open({ wallet: "Client" });
 await shoot(client, `/jobs/${job.id}`, "job");
@@ -58,9 +62,10 @@ await shoot(client, `/jobs/${job.id}`, "sign", {
 await shoot(client, "/dashboard/client", "dashboard");
 
 const night = await open({ theme: "dark" });
-await shoot(night, `/jury/${cases[0].id}`, "case-dark");
+await shoot(night, `/jury/${dispute.id}`, "case-dark");
 
 const phone = await open({ width: 390, height: 844, theme: "dark" });
 await shoot(phone, `/jobs/${job.id}`, "phone-dark");
 
 await browser.close();
+process.exit(0);

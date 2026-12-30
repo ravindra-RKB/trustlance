@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Recorded from the running app</title>
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/bricolage-grotesque/index.css" />
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/instrument-sans/index.css" />
+    <style>
+      * {
+        margin: 0;
+        box-sizing: border-box;
+      }
+      body {
+        position: relative;
+        width: 1200px;
+        height: 850px;
+        overflow: hidden;
+        background: #1b1430;
+        color: #f1eef8;
+        font:
+          500 20px "Instrument Sans Variable",
+          sans-serif;
+      }
+      body > * {
+        position: absolute;
+      }
+      #head {
+        left: 48px;
+        top: 0;
+        width: 1104px;
+        height: 112px;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      #who {
+        flex: none;
+        padding: 9px 18px;
+        border-radius: 8px;
+        color: #1b1430;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      #caption {
+        font:
+          700 33px/1.12 "Bricolage Grotesque Variable",
+          sans-serif;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      #window {
+        left: 48px;
+        top: 112px;
+        width: 1104px;
+        height: 660px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #f3f2f7;
+      }
+      #window .screen {
+        position: absolute;
+        inset: 0;
+      }
+      #window .camera {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 0;
+      }
+      #window canvas {
+        display: block;
+        width: 1104px;
+        height: 660px;
+      }
+      .ring,
+      .ripple {
+        position: absolute;
+        border-radius: 10px;
+      }
+      .ring {
+        box-shadow: 0 0 0 4px #c6f135;
+      }
+      .ripple {
+        width: 70px;
+        height: 70px;
+        margin: -35px;
+        border-radius: 50%;
+        background: #4a2fd0;
+      }
+      .cursor {
+        position: absolute;
+        width: 30px;
+        filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+      }
+      #meter {
+        left: 48px;
+        top: 772px;
+        width: 1104px;
+        height: 78px;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr 1fr;
+        align-items: center;
+      }
+      #meter div {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      #meter b {
+        padding: 2px 10px;
+        margin-left: -10px;
+        border-radius: 6px;
+        font:
+          800 27px "Bricolage Grotesque Variable",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      #meter span {
+        font-size: 18px;
+        color: #aba3c1;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="head">
+      <span id="who"></span>
+      <p id="caption"></p>
+    </div>
+    <div id="window"></div>
+    <div id="meter"></div>
+    <script type="module">
+      import { clamp, ease, mix } from "./stage.js";
+      const $ = (id) => document.getElementById(id);
+      const W = 1104;
+      const H = 660;
+      const COLORS = { Client: "#b9a9ff", Freelancer: "#82d99e", Juror: "#7fcaf2" };
+      const name = new URLSearchParams(location.search).get("film");
+      const folder = `../../.logs/videos/${name}`;
+      const shots = await (await fetch(`${folder}/shots.json`)).json();
+
+      let start = 0;
+      for (const shot of shots) {
+        shot.start = start;
+        start += shot.length;
+        const screen = document.createElement("div");
+        screen.className = "screen";
+        screen.innerHTML = `<div class="camera"><canvas width="1656" height="990"></canvas>
+          <span class="ring"></span><span class="ripple"></span>
+          <svg class="cursor" viewBox="0 0 24 24"><path d="M4 2v18l5-4.6 3 6.6 3.2-1.4-3-6.4H19Z" fill="#1b1430" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>`;
+        $("window").append(screen);
+        shot.screen = screen;
+        const box = shot.box;
+        // Zooms towards the target, but never shows anything outside the page.
+        const zoom = box ? shot.zoom : 1;
+        const view = (center, size) => clamp(size / 2 - center * zoom, size - size * zoom, 0);
+        shot.camera = {
+          zoom,
+          x: box ? view(box.x + box.width / 2, W) : 0,
+          y: box ? view(box.y + box.height / 2, H) : 0,
+        };
+        shot.point = box && {
+          x: box.x + Math.min(box.width * 0.7, box.width - 12),
+          y: box.y + box.height * 0.6,
+        };
+      }
+      window.duration = start;
+      // Canvases stay decoded. Large pictures would be decoded again for many frames, which is very slow.
+      for (const shot of shots) {
+        const image = new Image();
+        image.src = `${folder}/${shot.image}`;
+        await image.decode();
+        const context = shot.screen.querySelector("canvas").getContext("2d");
+        context.imageSmoothingQuality = "high";
+        context.drawImage(image, 0, 0, 1656, 990);
+      }
+      await document.fonts.ready;
+
+      window.seek = (time) => {
+        const index = Math.max(
+          0,
+          shots.findLastIndex((shot) => time >= shot.start),
+        );
+        const shot = shots[index];
+        const previous = shots[index - 1];
+        const local = time - shot.start;
+        const samePerson = previous?.who === shot.who;
+        const enter = index === 0 ? 1 : ease(local, 0, samePerson ? 0.22 : 0.45);
+
+        $("who").textContent = shot.who;
+        $("who").style.background = COLORS[shot.who.split(" ")[0]];
+        $("caption").textContent = shot.caption;
+        const newCaption = previous?.caption !== shot.caption;
+        $("caption").style.opacity = newCaption && index > 0 ? enter : 1;
+
+        shots.forEach((item, i) => {
+          item.screen.style.visibility = i === index || (i === index - 1 && enter < 1) ? "visible" : "hidden";
+          item.screen.style.zIndex = i;
+          item.screen.style.opacity = 1;
+          item.screen.style.transform = "none";
+        });
+        if (samePerson) shot.screen.style.opacity = enter;
+        else {
+          shot.screen.style.transform = `translateX(${mix(W, 0, enter)}px)`;
+          if (previous) previous.screen.style.transform = `translateX(${mix(0, -W, enter)}px)`;
+        }
+
+        draw(shot, local, samePerson ? previous : null);
+        if (previous && enter < 1) draw(previous, previous.length, null);
+
+        const before = previous ? previous.meter : shot.meter;
+        $("meter").innerHTML = shot.meter
+          .map(([label, value], i) => {
+            const changed = before[i][1] !== value && local < 1.6;
+            const style = changed ? ' style="background:#c6f135;color:#1b1430"' : "";
+            return `<div><b${style}>${value}</b><span>${label}</span></div>`;
+          })
+          .join("");
+      };
+
+      function draw(shot, local, previous) {
+        const [camera, cursor] = [shot.screen.querySelector(".camera"), shot.screen.querySelector(".cursor")];
+        const [ring, ripple] = [shot.screen.querySelector(".ring"), shot.screen.querySelector(".ripple")];
+        const move = ease(local, 0.35, 0.75);
+        const from = previous?.camera ?? { zoom: 1, x: 0, y: 0 };
+        const scale = mix(from.zoom, shot.camera.zoom, move);
+        camera.style.transform = `translate(${mix(from.x, shot.camera.x, move)}px, ${mix(from.y, shot.camera.y, move)}px) scale(${scale})`;
+        const point = shot.point;
+        cursor.style.display = point ? "" : "none";
+        ring.style.display = point && shot.ring ? "" : "none";
+        ripple.style.display = "none";
+        if (!point) return;
+        const origin = previous?.point ?? { x: W * 0.62, y: H + 40 };
+        cursor.style.left = `${mix(origin.x, point.x, move) - 4}px`;
+        cursor.style.top = `${mix(origin.y, point.y, move) - 2}px`;
+        const { x, y, width, height } = shot.box;
+        Object.assign(ring.style, {
+          left: `${x - 5}px`,
+          top: `${y - 5}px`,
+          width: `${width + 10}px`,
+          height: `${height + 10}px`,
+        });
+        ring.style.opacity = move;
+        const press = clamp((local - (shot.length - 0.3)) / 0.3);
+        if (shot.press && press > 0 && local <= shot.length) {
+          Object.assign(ripple.style, { display: "", left: `${point.x}px`, top: `${point.y}px` });
+          ripple.style.transform = `scale(${press})`;
+          ripple.style.opacity = 0.45 * (1 - press);
+        }
+      }
+      window.seek(0);
+      window.ready = true;
+    </script>
+  </body>
+</html>

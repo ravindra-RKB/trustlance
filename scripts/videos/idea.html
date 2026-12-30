@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TrustLance in 20 seconds</title>
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/bricolage-grotesque/index.css" />
+    <link rel="stylesheet" href="../../node_modules/@fontsource-variable/instrument-sans/index.css" />
+    <style>
+      * {
+        margin: 0;
+        box-sizing: border-box;
+      }
+      body {
+        width: 1200px;
+        height: 675px;
+        overflow: hidden;
+        background: #1b1430;
+        color: #f1eef8;
+        font:
+          500 22px "Instrument Sans Variable",
+          sans-serif;
+      }
+      body > * {
+        position: absolute;
+      }
+      .display {
+        font-family: "Bricolage Grotesque Variable", sans-serif;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      #line {
+        left: 70px;
+        top: 46px;
+        width: 1060px;
+        font-size: 54px;
+        line-height: 1.06;
+        text-wrap: balance;
+      }
+      .person {
+        top: 258px;
+        width: 230px;
+        text-align: center;
+      }
+      #client {
+        left: 60px;
+      }
+      #freelancer {
+        right: 60px;
+      }
+      .face {
+        width: 108px;
+        height: 108px;
+        margin: 0 auto 14px;
+      }
+      .person b {
+        display: block;
+        font-size: 26px;
+      }
+      .sum {
+        display: block;
+        margin-top: 6px;
+        font-size: 44px;
+        font-variant-numeric: tabular-nums;
+      }
+      .person small,
+      #vault small {
+        color: #aba3c1;
+        font-size: 19px;
+      }
+      #vault {
+        left: 330px;
+        top: 246px;
+        width: 540px;
+        height: 222px;
+        padding: 24px 28px;
+        border: 2px solid #4b3f69;
+        border-radius: 18px;
+        background: #241b3d;
+      }
+      #vault .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      #vault .top b {
+        font-size: 24px;
+      }
+      #bar {
+        display: flex;
+        gap: 5px;
+        margin-top: 22px;
+        height: 84px;
+      }
+      .part {
+        position: relative;
+        display: grid;
+        place-items: center;
+        font-size: 28px;
+        color: #1b1430;
+        clip-path: polygon(0 0, calc(50% - 15px) 0, 50% 17px, calc(50% + 15px) 0, 100% 0, 100% 100%, 0 100%);
+        background: #382c55;
+      }
+      .part i {
+        position: absolute;
+        inset: 0;
+        transform-origin: left;
+        background: #b9a9ff;
+      }
+      .part b {
+        position: relative;
+        padding-top: 12px;
+      }
+      #bar .part:first-child {
+        border-radius: 8px 0 0 8px;
+      }
+      #bar .part:last-child {
+        border-radius: 0 8px 8px 0;
+      }
+      #crack {
+        position: absolute;
+        left: calc(50% - 13px);
+        width: 26px;
+        top: 0;
+        bottom: 0;
+        background: #241b3d;
+        clip-path: polygon(10px 0, 20px 36%, 7px 58%, 14px 100%, 18px 100%, 13px 60%, 26px 34%, 16px 0);
+      }
+      .labels {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+        font-size: 19px;
+      }
+      .labels span {
+        text-align: center;
+      }
+      .coin {
+        left: 0;
+        top: 0;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: #c6f135;
+        color: #1b1430;
+        font-size: 28px;
+        font-weight: 800;
+        box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+      }
+      #jury {
+        left: 330px;
+        top: 504px;
+        width: 540px;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+      }
+      .juror {
+        width: 160px;
+        height: 104px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 4px;
+        background: #7fcaf2;
+        color: #0b2a3b;
+        font-weight: 700;
+        font-size: 19px;
+      }
+      .juror b {
+        font-size: 25px;
+      }
+      #end {
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 34px;
+        background: #1b1430;
+      }
+      #end svg {
+        width: 230px;
+        overflow: visible;
+      }
+      #end p {
+        font-size: 58px;
+        line-height: 1.06;
+        text-align: center;
+      }
+      #end small {
+        color: #aba3c1;
+        font-size: 22px;
+      }
+      #note {
+        left: 70px;
+        bottom: 34px;
+        width: 210px;
+        line-height: 1.35;
+        color: #8d84a5;
+        font-size: 17px;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="line" class="display"></p>
+
+    <div id="client" class="person">
+      <svg class="face" viewBox="0 0 108 108">
+        <circle cx="54" cy="54" r="54" fill="#4a2fd0" />
+        <circle cx="54" cy="42" r="17" fill="#f1eef8" />
+        <path d="M22 90a32 30 0 0 1 64 0 54 54 0 0 1-64 0Z" fill="#f1eef8" />
+      </svg>
+      <b>Client</b>
+      <span id="client-sum" class="sum display"></span>
+      <small id="client-note"></small>
+    </div>
+    <div id="vault">
+      <div class="top"><b class="display">Smart contract</b><small id="vault-note"></small></div>
+      <div id="bar"></div>
+      <div class="labels"></div>
+    </div>
+    <div id="freelancer" class="person">
+      <svg class="face" viewBox="0 0 108 108">
+        <circle cx="54" cy="54" r="54" fill="#1a6638" />
+        <circle cx="54" cy="42" r="17" fill="#f1eef8" />
+        <path d="M22 90a32 30 0 0 1 64 0 54 54 0 0 1-64 0Z" fill="#f1eef8" />
+      </svg>
+      <b>Freelancer</b>
+      <span id="freelancer-sum" class="sum display"></span>
+      <small>earned</small>
+    </div>
+    <div id="jury"></div>
+    <div class="coin display" id="c0">1,200</div>
+    <div class="coin display" id="c1">300</div>
+    <div class="coin display" id="c2">500</div>
+    <div class="coin display" id="c3">400</div>
+    <p id="note">Example amounts, before the 1% platform fee</p>
+    <div id="end">
+      <svg viewBox="0 0 92 76">
+        <path
+          id="left"
+          d="M6 0h26l12 18v58H32a6 6 0 0 1-6-6V30H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6Z"
+          fill="#f1eef8"
+        />
+        <path
+          id="right"
+          d="M48 18 60 0h26a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H66v40a6 6 0 0 1-6 6H48Z"
+          fill="#c6f135"
+        />
+      </svg>
+      <p class="display">The money is there<br />before the work starts.</p>
+      <small>TrustLance. Unaudited, for test networks only.</small>
+    </div>
+
+    <script type="module">
+      import { clamp, ease, mix, pop } from "./stage.js";
+      const $ = (id) => document.getElementById(id);
+      const AMOUNTS = [300, 500, 400];
+      const COLORS = { funded: "#b9a9ff", paid: "#82d99e", disputed: "#ff9d93", back: "#aba3c1" };
+      const NAMES = { funded: "Locked", paid: "Paid", disputed: "Disputed", back: "Refunded" };
+
+      for (const [i, amount] of AMOUNTS.entries()) {
+        $("bar").insertAdjacentHTML(
+          "beforeend",
+          `<div class="part" style="flex:${amount}"><i></i><b class="display">${amount}</b>${i === 1 ? '<span id="crack"></span>' : ""}</div>`,
+        );
+        document
+          .querySelector(".labels")
+          .insertAdjacentHTML("beforeend", `<span style="flex:${amount}"></span>`);
+      }
+      const VOTES = ["Client", "Freelancer", "Client"];
+      for (const i of VOTES.keys())
+        $("jury").insertAdjacentHTML(
+          "beforeend",
+          `<div class="juror"><span>Juror ${i + 1}</span><b class="display"></b></div>`,
+        );
+
+      const LINES = [
+        [0, "A client locks the full payment in a smart contract."],
+        [4.4, "The freelancer delivers. Every approved part is paid."],
+        [8.2, "They disagree? Three random jurors vote in secret."],
+        [13.2, "The contract pays by the result. Nobody can stop it."],
+      ];
+      const END = 16.6;
+      window.duration = 20;
+
+      /** Moves a coin along a flat arc. It is only visible on the way. */
+      function fly(coin, time, start, length, from, to) {
+        const x = ease(time, start, length);
+        coin.style.opacity = time < start || time > start + length + 0.12 ? 0 : 1;
+        const left = mix(from[0], to[0], x);
+        const top = mix(from[1], to[1], x) - Math.sin(x * Math.PI) * 70;
+        coin.style.transform = `translate(${left}px, ${top}px) translate(-50%, -50%)`;
+        return time >= start + length;
+      }
+
+      const CLIENT = [175, 312];
+      const WORKER = [1025, 312];
+      const PART = [
+        [420, 354],
+        [600, 354],
+        [785, 354],
+      ];
+
+      window.seek = (time) => {
+        const line = LINES.findLast(([start]) => time >= start);
+        $("line").textContent = line[1];
+        const inn = line[0] === 0 ? 1 : ease(time, line[0], 0.4);
+        $("line").style.opacity = inn;
+        $("line").style.transform = `translateY(${mix(18, 0, inn)}px)`;
+
+        const locked = fly($("c0"), time, 1.2, 1.1, CLIENT, [600, 354]);
+        const first = fly($("c1"), time, 5.6, 1, PART[0], WORKER);
+        const back = fly($("c2"), time, 13.5, 1, PART[1], CLIENT);
+        const last = fly($("c3"), time, 14.2, 1, PART[2], WORKER);
+
+        const state = [
+          time >= 5.3 ? "paid" : "funded",
+          time >= 13.3 ? "back" : time >= 8.6 ? "disputed" : "funded",
+          time >= 14 ? "paid" : "funded",
+        ];
+        document.querySelectorAll(".part").forEach((part, i) => {
+          const fill = part.querySelector("i");
+          fill.style.transform = `scaleX(${ease(time, 2.2 + i * 0.18, 0.45)})`;
+          fill.style.background = COLORS[state[i]];
+          part.querySelector("b").style.color = time > 2.4 + i * 0.18 ? "#1b1430" : "#aba3c1";
+          const label = document.querySelectorAll(".labels span")[i];
+          label.textContent = locked ? NAMES[state[i]] : "Milestone " + (i + 1);
+          label.style.color = locked ? COLORS[state[i]] : "#aba3c1";
+        });
+        $("crack").style.opacity = state[1] === "disputed" ? 1 : 0;
+        $("crack").style.transform = `scaleY(${ease(time, 8.6, 0.35)})`;
+        $("crack").style.transformOrigin = "top";
+        const shake = time > 8.6 && time < 9.1 ? Math.sin(time * 70) * (9.1 - time) * 12 : 0;
+        $("vault").style.transform = `translateX(${shake}px)`;
+
+        const held = locked
+          ? 1200 -
+            (state[0] === "paid" ? 300 : 0) -
+            (state[1] === "back" ? 500 : 0) -
+            (state[2] === "paid" ? 400 : 0)
+          : 0;
+        $("vault-note").textContent = `holds ${held.toLocaleString("en-US")}`;
+        $("client-sum").textContent = time < 1.2 ? "1,200" : back ? "500" : "0";
+        $("client-note").textContent = time < 1.2 ? "to spend" : back ? "came back" : "nothing left to pay";
+        $("freelancer-sum").textContent = ((first ? 300 : 0) + (last ? 400 : 0)).toLocaleString("en-US");
+        const land = (id, start) => {
+          const x = clamp((time - start) / 0.35);
+          $(id).style.transform = `scale(${1 + Math.sin(x * Math.PI) * 0.18})`;
+        };
+        if (time > 14) {
+          land("client-sum", 14.5);
+          land("freelancer-sum", 15.2);
+        } else land("freelancer-sum", 6.6);
+
+        document.querySelectorAll(".juror").forEach((card, i) => {
+          const enter = pop(time, 9.3 + i * 0.18, 0.5);
+          const leave = ease(time, 15.6, 0.4);
+          const turn = ease(time, 11.1 + i * 0.35, 0.5);
+          card.style.opacity = Math.min(1, enter) * (1 - leave);
+          card.style.transform = `translateY(${mix(60, 0, enter)}px) scaleX(${Math.abs(Math.cos(turn * Math.PI)) || 0.001})`;
+          const open = turn > 0.5;
+          card.style.background = open ? (VOTES[i] === "Client" ? "#b9a9ff" : "#82d99e") : "#7fcaf2";
+          card.querySelector("b").textContent = open ? VOTES[i] : "sealed";
+          card.querySelector("span").textContent = open ? "votes for" : `Juror ${i + 1}`;
+        });
+
+        const end = ease(time, END, 0.5);
+        $("end").style.opacity = end;
+        const join = pop(time, END + 0.15, 0.8);
+        $("left").setAttribute("transform", `translate(${mix(-60, 0, join)} 0)`);
+        $("right").setAttribute("transform", `translate(${mix(60, 0, join)} 0)`);
+      };
+      window.seek(0);
+      window.ready = true;
+    </script>
+  </body>
+</html>
