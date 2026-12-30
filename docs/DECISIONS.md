@@ -80,5 +80,5 @@ Choices the brief left open, and why each one was made. The rule was: take the s
 
 ## README films
 
-- **Animated WebP files in the repository,** because GitHub plays them inside a README without a click. Each one links to an MP4 of the same film, and visitors who prefer less motion get a still picture.
+- **Animated WebP files in the repository,** because GitHub plays them inside a README without a click. GitHub has no player for MP4 files in a repository, so those are offered as downloads. Visitors who prefer less motion get a still picture.
 - **The two app films consist of real screenshots** of real transactions on a local chain (`scripts/videos/record.mjs`). Only the cursor, the zoom and the captions are added afterwards. The first film is an animation that explains the idea.

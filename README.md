@@ -15,12 +15,10 @@ Every approved milestone is paid at once. If the two disagree, a jury decides.
 [![Contract tests: 114](https://img.shields.io/badge/contract_tests-114-4a2fd0)](#test-results)
 [![Status: unaudited, testnet only](https://img.shields.io/badge/status-unaudited%2C_testnet_only-b0241c)](docs/SECURITY.md)
 
-<a href="docs/videos/idea.mp4">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/social-preview.png">
-    <img src="docs/videos/idea.webp" width="900" alt="Film of 20 seconds: a client locks 1,200 in a contract, 300 is paid to the freelancer, 500 is disputed and three jurors send it back to the client, the last 400 is paid">
-  </picture>
-</a>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/social-preview.png">
+  <img src="docs/videos/idea.webp" width="900" alt="Film of 20 seconds: a client locks 1,200 in a contract, 300 is paid to the freelancer, 500 is disputed and three jurors send it back to the client, the last 400 is paid">
+</picture>
 
 **[Try it in two commands](#try-it-on-your-computer)** &nbsp;·&nbsp; **[See it in action](#see-it-in-action)** &nbsp;·&nbsp; **[How it is built](#how-it-is-built)** &nbsp;·&nbsp; **[Security](docs/SECURITY.md)**
 
@@ -46,29 +44,25 @@ TrustLance replaces that middleman with a contract that both sides can read:
 
 ## See it in action
 
-Both films are recorded in the running app with real transactions on a local test chain. Pauses are cut. The amounts at the bottom are read from the index of the contract's events at every step. Click a film to open it as a video.
+Both films are recorded in the running app with real transactions on a local test chain. Pauses are cut. The amounts at the bottom are read from the index of the contract's events at every step. To pause or to share them, download the MP4 files: [payment](https://github.com/ravindra-RKB/trustlance/raw/HEAD/docs/videos/payment.mp4), [dispute](https://github.com/ravindra-RKB/trustlance/raw/HEAD/docs/videos/dispute.mp4), [the idea](https://github.com/ravindra-RKB/trustlance/raw/HEAD/docs/videos/idea.mp4).
 
 ### A job that goes well
 
 The client describes the job, splits the budget and locks the money. The freelancer accepts, delivers and is paid.
 
-<a href="docs/videos/payment.mp4">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/job.png">
-    <img src="docs/videos/payment.webp" alt="Film of 30 seconds: a client creates and funds a job for 2 ETH, the freelancer accepts it and delivers, the client approves, and 0.792 ETH arrives in the freelancer's wallet">
-  </picture>
-</a>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/job.png">
+  <img src="docs/videos/payment.webp" alt="Film of 30 seconds: a client creates and funds a job for 2 ETH, the freelancer accepts it and delivers, the client approves, and 0.792 ETH arrives in the freelancer's wallet">
+</picture>
 
 ### A job that ends in a dispute
 
 Half of the work is missing. Three jurors are drawn, vote in secret and reveal their votes. The contract pays by the result.
 
-<a href="docs/videos/dispute.mp4">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/case-dark.png">
-    <img src="docs/videos/dispute.webp" alt="Film of 20 seconds: a client opens a dispute about 800 mUSD, both sides write a statement, three jurors vote in secret and reveal, and the money goes back to the client">
-  </picture>
-</a>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/case-dark.png">
+  <img src="docs/videos/dispute.webp" alt="Film of 20 seconds: a client opens a dispute about 800 mUSD, both sides write a statement, three jurors vote in secret and reveal, and the money goes back to the client">
+</picture>
 
 ## What it can do
 
@@ -131,30 +125,25 @@ pnpm dev
 ## How it is built
 
 ```mermaid
-flowchart LR
-  subgraph Browser
-    W[Next.js web app]
-    K[Wallet]
+flowchart TB
+  W["Web app (Next.js) and wallet"]
+  subgraph Chain["Smart contracts on Anvil or Sepolia"]
+    F["EscrowFactory"]
+    E["Escrow, one per job"]
+    C["DisputeCourt"]
+    R["Reputation"]
+    V["Randomness: mock or Chainlink VRF"]
   end
-  subgraph Chain[Anvil or Sepolia]
-    F[EscrowFactory]
-    E1[Escrow clone per job]
-    C[DisputeCourt]
-    R[Reputation]
-    V[Randomness: mock or Chainlink VRF]
-  end
-  I[Ponder indexer with typed API]
+  I["Indexer (Ponder)"]
 
-  W -- "simulate, then ask to sign" --> K
-  K -- transactions --> F & E1 & C & R
-  F -- creates and funds --> E1
-  E1 -- opens disputes --> C
-  C -- requests a random number --> V
-  C -- delivers the ruling --> E1
-  E1 -- records completion --> R
-  F & E1 & C & R -- events --> I
-  I -- "lists, search, history" --> W
-  E1 & C -- "live state before each action" --> W
+  W -->|"signed transactions"| Chain
+  F -->|"creates and funds"| E
+  E -->|"dispute"| C
+  C -->|"ruling"| E
+  E -->|"finished job"| R
+  C -->|"draws jurors"| V
+  Chain -->|"events"| I
+  I -->|"lists, search, history"| W
 ```
 
 The indexer is only for lists, search and history. Before the app offers an action it reads the contract itself, so a slow indexer can never cause a wrong payment.
@@ -211,18 +200,19 @@ A tie, too few revealed votes or a failed draw always ends in a 50/50 split, so 
 
 ## Test results
 
-From real runs on 29 December 2026, on Windows 11 with Node.js 24.11.1. Nothing here is estimated.
+From real runs on 29 and 30 December 2026: on Windows 11 with Node.js 24.11.1, or on GitHub Actions where it says so. Nothing here is estimated.
 
-| Check                                                  | Result                                                                                                                                                                                                     |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contract tests                                         | **114 passed, 0 failed**: 88 unit, 16 attack, 6 fuzz (512 runs each) and 4 invariant tests (4,096 calls each)                                                                                              |
-| Contract tests, CI profile                             | **114 passed, 0 failed** with 2,000 runs per fuzz test and 24,576 calls per invariant                                                                                                                      |
-| Coverage of `contracts/src`                            | **100%** of lines (556/556), statements (694/694), branches (143/143) and functions (82/82)                                                                                                                |
-| Slither 0.11.6                                         | **0 high**, 8 medium, 14 low, 11 informational; each one is [explained](docs/SECURITY.md#slither)                                                                                                          |
-| Browser tests                                          | **11 passed, 0 failed** in 3.2 minutes: both main flows, refund, settlement, form errors, contract errors, wrong network, a node that does not answer, accessibility in light and dark mode, phone screens |
-| Fresh clone                                            | `pnpm install --frozen-lockfile` and `pnpm dev` work; it was running after 92 seconds with all 7 demo jobs. Ctrl+C stopped every process within 2 seconds                                                  |
-| GitHub Actions on Ubuntu                               | All four jobs passed: static checks, contract tests with coverage, Slither, and the build with both browser suites                                                                                         |
-| Format, lint, type checks, ABI check, production build | pass                                                                                                                                                                                                       |
+| Check                                                  | Result                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contract tests                                         | **114 passed, 0 failed**: 88 unit, 16 attack, 6 fuzz (512 runs each) and 4 invariant tests (4,096 calls each)                                                                                                                                                                                                                                |
+| Contract tests, CI profile                             | **114 passed, 0 failed** with 2,000 runs per fuzz test and 24,576 calls per invariant                                                                                                                                                                                                                                                        |
+| Coverage of `contracts/src`                            | **100%** of lines (556/556), statements (694/694), branches (143/143) and functions (82/82)                                                                                                                                                                                                                                                  |
+| Slither 0.11.6                                         | **0 high**, 8 medium, 14 low, 11 informational; each one is [explained](docs/SECURITY.md#slither)                                                                                                                                                                                                                                            |
+| Browser tests, production build                        | **15 passed, 0 failed** in 1.7 minutes on GitHub Actions, 30 December 2026: both main flows, refund, settlement, templates and drafts, the bell and the calendar, statement and payment table, proof of funds, form errors, contract errors, wrong network, a node that does not answer, accessibility in light and dark mode, phone screens |
+| Browser tests, development server                      | **2 passed, 0 failed** in 4.9 minutes: both main flows (`pnpm test:e2e:dev`)                                                                                                                                                                                                                                                                 |
+| Fresh clone                                            | `pnpm install --frozen-lockfile` and `pnpm dev` work; it was running after 92 seconds with all 7 demo jobs. Ctrl+C stopped every process within 2 seconds                                                                                                                                                                                    |
+| GitHub Actions on Ubuntu                               | All four jobs passed: static checks, contract tests with coverage, Slither, and the build with both browser suites                                                                                                                                                                                                                           |
+| Format, lint, type checks, ABI check, production build | pass                                                                                                                                                                                                                                                                                                                                         |
 
 About two thirds of the random calls in the invariant tests are rejected by the contracts, as they should be: actors try things at the wrong time or without the right.
 
