@@ -24,7 +24,7 @@ Nothing blocks. The approval still succeeds because it only credits a balance. T
 
 ### 5. Can the platform owner steal or freeze funds?
 
-No. The owner's powers are all in the factory: the fee for new jobs (hard maximum 5%), the treasury for new jobs, the token allowlist and a pause that only affects `createJob`. An escrow copies the fee, treasury and token when it is created and has no owner function. The court has no owner at all. `test_MaliciousOwner_CannotTakeOrFreezeFunds` uses every owner function and then completes a running job.
+No. The owner's powers are all in the factory: the fee for new jobs (hard maximum 5%), the treasury for new jobs, the token allowlist and a pause that only affects `createJob`. An escrow copies the fee, treasury and token when it is created and has no owner function. The court has no owner at all. `test_MaliciousOwner_CannotTakeOrFreezeFunds` uses every owner function and then completes a running job. Users do not have to believe any of this: the page `/proof` compares, from their own browser, what each contract holds with what it owes.
 
 ### 6. Why commit-reveal voting?
 
@@ -60,9 +60,9 @@ The invariant tests failed after a long random sequence, which looked like a con
 
 ### 12. Why an indexer? Why not read everything from the contracts?
 
-Contracts are good at checking rules and bad at answering questions such as "open design jobs, newest first". Ponder reads the events into a database and offers a typed API for lists, search and history. Job texts exist only in events, which saves storage gas. For anything that involves money the app still reads the contract directly, because an indexer can lag.
+Contracts are good at checking rules and bad at answering questions such as "open design jobs, newest first". Ponder reads the events into a database and offers a typed API for lists, search and history. Job texts exist only in events, which saves storage gas. For anything that involves money the app still reads the contract directly, because an indexer can lag. The proof of funds page goes one step further. It takes only the list of jobs from the indexer, reads all amounts from the contracts at one block, and compares the length of the list with the factory's counter.
 
-_Code: `indexer/src/index.ts`, `web/src/lib/hooks.ts`._
+_Code: `indexer/src/index.ts`, `web/src/lib/hooks.ts`, `web/src/components/proof-view.tsx`._
 
 ### 13. How does the app protect users before they sign?
 

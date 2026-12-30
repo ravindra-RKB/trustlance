@@ -68,7 +68,8 @@ Checked by Foundry after random sequences of calls from many actors. At the end 
 - **ETH that is forced into an escrow stays there.** It is not counted and does not affect any payment.
 - **Work links are not checked.** A link can go dead. The stored fingerprint proves which file was delivered only if both sides keep the file.
 - **Texts are public forever.** Job descriptions, applications, dispute reasons and statements are part of the chain's history.
-- **The indexer is a convenience.** If it is wrong or offline, lists are wrong or empty, but the money is not affected. The app reads the contract before it offers an action.
+- **The indexer is a convenience.** If it is wrong or offline, lists are wrong or empty, but the money is not affected. The app reads the contract before it offers an action. Payment statements and CSV files come from the indexer; each line names its transaction, so it can be checked.
+- **The proof of funds page checks the newest 50 jobs** and trusts the network node the app is connected to. A dishonest node could show wrong balances. Anyone can repeat the check with a node of their own.
 - **The IPFS upload route has no rate limit** apart from the size limit and the same-website check. Put a limit in front of it before enabling it on a public server.
 
 ## Slither

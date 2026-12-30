@@ -71,3 +71,14 @@ Choices the brief left open, and why each one was made. The rule was: take the s
 - **The vote commitment is computed in the browser.** Calling the contract's `hashVote` through an RPC provider would show the provider the vote.
 - **The secret code of a vote is saved before signing** in the browser's local storage, and the juror can copy a backup. A vote on the chain without its code could never be revealed.
 - **IPFS upload is off unless `PINATA_JWT` is set.** The key stays on the server, files are limited to 10 MB, and only requests from the same website are accepted.
+- **Proof of funds reads the contracts from the visitor's browser,** not from the indexer. The indexer only supplies the list of jobs, and the page compares its length with the factory's own counter, so a job that is left out is noticed. All numbers are read at the same block. The page checks the newest 50 jobs.
+- **The bell has no server and stores nothing.** It is computed from the same data as the dashboards, so it can never disagree with them. The price is that there are no messages while the app is closed.
+- **Statements show exact amounts,** with every decimal, and say that they are not tax invoices. The indexer calculates the fee with the rounding of `Escrow._release`; a browser test compares the result with the `Credited` events of the contract.
+- **Text from other users is made safe in the CSV file.** A job title that starts with `=`, `+`, `-` or `@` would run as a formula in a spreadsheet, so it gets an apostrophe in front.
+- **Drafts of new jobs stay in the browser's local storage** and are deleted once the job is funded. Templates contain parts in square brackets, and the form does not continue while one of them is left.
+- **A divided budget never loses money to rounding.** Every part is cut to four decimals (two for the test dollar), and the last milestone gets the rest.
+
+## README films
+
+- **Animated WebP files in the repository,** because GitHub plays them inside a README without a click. Each one links to an MP4 of the same film, and visitors who prefer less motion get a still picture.
+- **The two app films consist of real screenshots** of real transactions on a local chain (`scripts/videos/record.mjs`). Only the cursor, the zoom and the captions are added afterwards. The first film is an animation that explains the idea.
