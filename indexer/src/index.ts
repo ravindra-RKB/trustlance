@@ -100,6 +100,12 @@ ponder.on("EscrowFactory:JobTerms", async ({ event, context }) => {
 
 // -------------------------------------------------------------------- escrow
 
+/** When and in which transaction the money of a milestone was released. */
+const settled = (event: EscrowEvent) => ({
+  settledAt: event.block.timestamp,
+  settledTx: event.transaction.hash,
+});
+
 ponder.on("Escrow:Applied", async ({ event, context }) => {
   const { applicant, message } = event.args;
   await context.db.insert(application).values({
@@ -146,7 +152,14 @@ ponder.on("Escrow:WorkSubmitted", async ({ event, context }) => {
 
 ponder.on("Escrow:MilestoneApproved", async ({ event, context }) => {
   const { milestoneId, afterTimeout } = event.args;
-  await context.db.update(milestone, milestoneKey(event, milestoneId)).set({ state: "Approved" });
+  const { feeBps } = (await context.db.find(job, { id: event.log.address }))!;
+  await context.db.update(milestone, milestoneKey(event, milestoneId)).set((row) => ({
+    state: "Approved",
+    toClient: 0n,
+    // Same rounding as Escrow._release.
+    toFreelancer: row.amount - (row.amount * BigInt(feeBps)) / 10_000n,
+    ...settled(event),
+  }));
   await log(context.db, event, afterTimeout ? "MilestoneClaimed" : "MilestoneApproved", {
     position: milestoneId,
   });
@@ -160,7 +173,12 @@ ponder.on("Escrow:DeadlineExtended", async ({ event, context }) => {
 
 ponder.on("Escrow:MilestoneRefunded", async ({ event, context }) => {
   const { milestoneId } = event.args;
-  await context.db.update(milestone, milestoneKey(event, milestoneId)).set({ state: "Refunded" });
+  await context.db.update(milestone, milestoneKey(event, milestoneId)).set((row) => ({
+    state: "Refunded",
+    toClient: row.amount,
+    toFreelancer: 0n,
+    ...settled(event),
+  }));
   await log(context.db, event, "MilestoneRefunded", { position: milestoneId });
 });
 
@@ -193,7 +211,7 @@ ponder.on("Escrow:MilestoneResolved", async ({ event, context }) => {
   const { milestoneId, toClient, toFreelancer, byCourt } = event.args;
   await context.db
     .update(milestone, milestoneKey(event, milestoneId))
-    .set({ state: "Resolved", toClient, toFreelancer });
+    .set({ state: "Resolved", toClient, toFreelancer, ...settled(event) });
   if (byCourt) {
     await context.db
       .update(job, { id: event.log.address })

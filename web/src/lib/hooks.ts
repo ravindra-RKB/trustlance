@@ -19,23 +19,40 @@ const ETH: Token = { address: null, symbol: "ETH", decimals: 18 };
 export const money = (value: bigint | string, token: Token) =>
   `${formatAmount(BigInt(value), token.decimals)} ${token.symbol}`;
 
-/** Symbol and decimals of a job's currency. Only tokens outside our own deployment need a network request. */
-export function useToken(address: string | null | undefined): Token {
+/** Symbols and decimals. Only tokens outside our own deployment need a network request. */
+export function useTokens(addresses: (string | null | undefined)[]) {
   const { contracts } = useAppConfig();
-  const known = !address || sameAddress(address, contracts.stablecoin);
-  const token = { address: (address ?? undefined) as Address | undefined, abi: erc20Abi } as const;
+  const unknown = [...new Set(addresses)].filter(
+    (address): address is Address => Boolean(address) && !sameAddress(address, contracts.stablecoin),
+  );
   const { data } = useReadContracts({
     allowFailure: false,
-    contracts: [
-      { ...token, functionName: "symbol" },
-      { ...token, functionName: "decimals" },
-    ],
-    query: { enabled: !known, staleTime: Infinity },
+    contracts: unknown.flatMap(
+      (address) =>
+        [
+          { address, abi: erc20Abi, functionName: "symbol" },
+          { address, abi: erc20Abi, functionName: "decimals" },
+        ] as const,
+    ),
+    query: { enabled: unknown.length > 0, staleTime: Infinity },
   });
-  if (!address) return ETH;
-  if (known) return { address: contracts.stablecoin, symbol: "mUSD", decimals: 6 };
-  return { address: address as Address, symbol: data?.[0] ?? "tokens", decimals: data?.[1] ?? 18 };
+  function tokenOf(address: string | null | undefined): Token {
+    if (!address) return ETH;
+    if (sameAddress(address, contracts.stablecoin)) {
+      return { address: contracts.stablecoin, symbol: "mUSD", decimals: 6 };
+    }
+    const index = unknown.findIndex((item) => sameAddress(item, address));
+    return {
+      address: address as Address,
+      symbol: String(data?.[index * 2] ?? "tokens"),
+      decimals: Number(data?.[index * 2 + 1] ?? 18),
+    };
+  }
+  /** Files with exact amounts must not be written before the decimals are known. */
+  return { tokenOf, ready: unknown.length === 0 || Boolean(data) };
 }
+
+export const useToken = (address: string | null | undefined): Token => useTokens([address]).tokenOf(address);
 
 /**
  * Time of the latest block. Contracts compare deadlines with this clock, not with the one on this computer,

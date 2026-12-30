@@ -212,13 +212,14 @@ export function Stars({ value, label }: { value: number; label?: string }) {
   );
 }
 
-export function CopyButton({ value, children }: { value: string; children: ReactNode }) {
+/** `value` may be a function, for text that is only known in the browser, like the address of this site. */
+export function CopyButton({ value, children }: { value: string | (() => string); children: ReactNode }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
       variant="secondary"
       onClick={async () => {
-        await navigator.clipboard.writeText(value).then(
+        await navigator.clipboard.writeText(typeof value === "string" ? value : value()).then(
           () => setCopied(true),
           () => setCopied(false),
         );

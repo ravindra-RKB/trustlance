@@ -4,9 +4,10 @@ import type { DisputeSummary } from "@trustlance/indexer/types";
 import Link from "next/link";
 import { useAccount } from "wagmi";
 import { type Stage, STAGE_INFO, stageOf } from "@/lib/disputes";
-import { formatDuration, sameAddress } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import { money, useToken } from "@/lib/hooks";
 import { RULING_INFO } from "@/lib/milestones";
+import { caseTodo } from "@/lib/todo";
 import { Badge, DemoBadge } from "./ui";
 
 export function CaseCard({
@@ -21,13 +22,7 @@ export function CaseCard({
   const { address: me } = useAccount();
   const token = useToken(dispute.token);
   const stage = stageOf(dispute, now, drawTimeout);
-  const mine = dispute.jurors.find((juror) => sameAddress(juror.juror, me));
-  const todo =
-    mine && stage === "commit" && !mine.committed
-      ? "Your vote is needed"
-      : mine && stage === "reveal" && mine.committed && !mine.vote
-        ? "Reveal your vote, or you lose your stake"
-        : null;
+  const todo = caseTodo(dispute, stage, me);
   return (
     <article className="relative rounded-lg border bg-surface p-5 transition-colors hover:border-ink/50">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">

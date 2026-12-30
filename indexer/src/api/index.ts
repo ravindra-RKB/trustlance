@@ -27,6 +27,7 @@ import {
   type MilestoneDto,
   type ProfileResponse,
   type RatingDto,
+  type RulingName,
   type StatsResponse,
 } from "./types";
 
@@ -78,6 +79,8 @@ const milestoneDto = (row: MilestoneRow): MilestoneDto => ({
   disputeId: row.disputeId,
   toClient: str(row.toClient),
   toFreelancer: str(row.toFreelancer),
+  settledAt: str(row.settledAt),
+  settledTx: row.settledTx,
 });
 
 const checksum = (address: Address | null) => (address ? getAddress(address) : null);
@@ -395,17 +398,60 @@ app.get("/api/profiles/:address", async (c) => {
   });
 });
 
+/** Sums are cast to text, because a JavaScript number cannot hold a wei amount. */
+const sumOf = (value: SQL) => sql<string>`coalesce(sum(${value}), 0)::text`;
+
 app.get("/api/stats", async (c) => {
-  const total = async (table: typeof job | typeof milestone | typeof dispute | typeof juror, where?: SQL) =>
+  const total = async (table: typeof job | typeof milestone | typeof juror, where?: SQL) =>
     (await db.select({ value: count() }).from(table).where(where))[0]?.value ?? 0;
-  const [jobs, openJobs, milestonesPaid, disputesResolved, jurors] = await Promise.all([
+  const [jobs, openJobs, milestonesPaid, jurors, sums, decided] = await Promise.all([
     total(job),
     total(job, statusFilter.open),
     total(milestone, inArray(milestone.state, ["Approved", "Resolved"])),
-    total(dispute, eq(dispute.phase, "Resolved")),
     total(juror, gte(juror.staked, 1n)),
+    db
+      .select({
+        token: job.token,
+        jobs: sql<number>`count(distinct ${job.id})::int`,
+        total: sumOf(sql`${milestone.amount}`),
+        locked: sumOf(sql`case when ${milestone.settledAt} is null then ${milestone.amount} else 0 end`),
+        toFreelancers: sumOf(sql`${milestone.toFreelancer}`),
+        toClients: sumOf(sql`${milestone.toClient}`),
+      })
+      .from(milestone)
+      .innerJoin(job, eq(job.id, milestone.jobId))
+      .groupBy(job.token),
+    db
+      .select({ ruling: dispute.ruling, value: count() })
+      .from(dispute)
+      .where(eq(dispute.phase, "Resolved"))
+      .groupBy(dispute.ruling),
   ]);
-  return c.json<StatsResponse>({ jobs, openJobs, milestonesPaid, disputesResolved, jurors });
+  const decisions = (name: RulingName) => decided.find((row) => row.ruling === name)?.value ?? 0;
+  return c.json<StatsResponse>({
+    jobs,
+    openJobs,
+    milestonesPaid,
+    jurors,
+    volumes: sums
+      .map(({ token, ...sum }) => ({
+        token: checksum(token),
+        ...sum,
+        fees: (
+          BigInt(sum.total) -
+          BigInt(sum.locked) -
+          BigInt(sum.toFreelancers) -
+          BigInt(sum.toClients)
+        ).toString(),
+      }))
+      // ETH first, then a fixed order for the tokens.
+      .sort((a, b) => (a.token ?? "").localeCompare(b.token ?? "")),
+    rulings: {
+      clientWins: decisions("ClientWins"),
+      freelancerWins: decisions("FreelancerWins"),
+      split: decisions("Split"),
+    },
+  });
 });
 
 export default app;

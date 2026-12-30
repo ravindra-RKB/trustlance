@@ -10,6 +10,8 @@ import { demoLabel } from "@/lib/demo-wallets";
 import { readableError } from "@/lib/errors";
 import { shortAddress } from "@/lib/format";
 import { useAppConfig } from "./config-provider";
+import { InboxButton } from "./inbox";
+import { LogoMark } from "./logo";
 import { ThemeToggle } from "./theme";
 import { Button } from "./ui";
 
@@ -21,17 +23,15 @@ const LINKS = [
   { href: "/jury", label: "Jury" },
 ];
 
-function Logo() {
+function Logo({ compact }: { compact: boolean }) {
   return (
     <Link
       href="/"
       className="flex items-center gap-2.5 rounded font-display text-xl font-extrabold tracking-tight"
     >
-      <svg viewBox="0 0 34 20" className="h-5 w-8.5" aria-hidden="true">
-        <path d="M3 0h4l3 5 3-5h3v20H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3Z" fill="currentColor" />
-        <path d="M18 0h3l3 5 3-5h4a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H18Z" className="fill-accent" />
-      </svg>
-      TrustLance
+      <LogoMark className="h-6 w-auto shrink-0" />
+      {/* With a wallet connected, small phones have no room for the name next to the buttons. */}
+      <span className={compact ? "max-[26rem]:sr-only" : ""}>TrustLance</span>
     </Link>
   );
 }
@@ -41,6 +41,7 @@ export function SiteHeader() {
   // Remembering the path the menu was opened on closes it by itself after a navigation.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
+  const { isConnected } = useAccount();
 
   const links = LINKS.map(({ href, label, exact }) => {
     const active = exact ? pathname === href : pathname.startsWith(href);
@@ -60,9 +61,9 @@ export function SiteHeader() {
   });
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-canvas">
+    <header className="sticky top-0 z-30 border-b bg-canvas print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-2 sm:gap-x-4 sm:px-6">
-        <Logo />
+        <Logo compact={isConnected} />
         <nav aria-label="Main" className="ml-4 hidden lg:block">
           <ul className="flex">{links}</ul>
         </nav>
@@ -70,6 +71,7 @@ export function SiteHeader() {
           <span className="hidden lg:block">
             <ThemeToggle />
           </span>
+          <InboxButton />
           <WalletButton />
           <button
             type="button"
@@ -159,7 +161,7 @@ export function NetworkBanner() {
 export function SiteFooter() {
   const { chainId } = useAppConfig();
   return (
-    <footer className="border-t">
+    <footer className="border-t print:hidden">
       <div className="mx-auto max-w-6xl space-y-1 px-4 py-8 text-sm text-muted sm:px-6">
         <p>
           <strong className="text-ink">Test networks only.</strong> The contracts are unaudited. Never send
@@ -169,6 +171,11 @@ export function SiteFooter() {
           {chainId === LOCAL_CHAIN_ID
             ? "You are on a local test chain on this computer. Jobs marked “Demo” come from the start script."
             : `Connected to test network ${chainId}.`}
+        </p>
+        <p className="pt-2">
+          <Link href="/proof" className="prose-link inline-flex min-h-6 items-center">
+            Proof of funds: check every contract yourself
+          </Link>
         </p>
       </div>
     </footer>

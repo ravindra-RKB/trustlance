@@ -188,3 +188,25 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Paper is white, also when the screen is in dark mode. */
+@media print {
+  :root,
+  [data-theme="dark"] {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --sunken: #ffffff;
+    --ink: #1b1430;
+    --muted: #4a4360;
+    --line: #c9c4d6;
+    --accent: #c6f135;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}

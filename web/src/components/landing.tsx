@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { MilestoneState } from "@trustlance/indexer/types";
+import type { MilestoneState, VolumeDto } from "@trustlance/indexer/types";
 import { type CSSProperties, useState } from "react";
 import { percent } from "@/lib/format";
-import { money, useCourtTerms, useFactoryTerms, useToken } from "@/lib/hooks";
+import { money, useCourtTerms, useFactoryTerms, useToken, useTokens } from "@/lib/hooks";
 import { STATE_INFO } from "@/lib/milestones";
 import { useApi } from "./config-provider";
 import { JobList } from "./job-card";
@@ -66,6 +66,7 @@ export function Landing() {
   return (
     <div className="space-y-24">
       <Hero />
+      <LiveNumbers />
       <OpenJobs />
       <Promises />
     </div>
@@ -158,6 +159,54 @@ function Hero() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Real totals of this deployment. On a chain without jobs nothing is shown instead of a row of zeros. */
+function LiveNumbers() {
+  const api = useApi();
+  const { data } = useQuery({ queryKey: ["stats"], queryFn: () => api.stats(), refetchInterval: 10_000 });
+  if (!data || data.jobs === 0) return null;
+  const decided = data.rulings.clientWins + data.rulings.freelancerWins + data.rulings.split;
+  const counts = [
+    [data.jobs, data.jobs === 1 ? "job funded" : "jobs funded"],
+    [data.milestonesPaid, data.milestonesPaid === 1 ? "milestone paid" : "milestones paid"],
+    [data.jurors, data.jurors === 1 ? "juror in the pool" : "jurors in the pool"],
+    [decided, decided === 1 ? "dispute decided" : "disputes decided"],
+  ] as const;
+  return (
+    <section aria-labelledby="live" className="rounded-lg bg-[#1b1430] p-6 text-[#f1eef8] sm:p-10">
+      <h2 id="live" className="text-3xl font-bold">
+        Do not trust us. Check.
+      </h2>
+      <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="flex flex-wrap gap-x-12 gap-y-6">
+          <LockedNow volumes={data.volumes} />
+          <dl className="grid grid-cols-2 gap-x-10 gap-y-3 sm:grid-cols-4">
+            {counts.map(([value, name]) => (
+              <div key={name} className="flex flex-col-reverse justify-end">
+                <dt className="text-sm text-[#aba3c1]">{name}</dt>
+                <dd className="font-display text-3xl font-bold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <ButtonLink href="/proof">See the proof of funds</ButtonLink>
+      </div>
+    </section>
+  );
+}
+
+function LockedNow({ volumes }: { volumes: VolumeDto[] }) {
+  const { tokenOf, ready } = useTokens(volumes.map(({ token }) => token));
+  if (!ready) return null;
+  return (
+    <div>
+      <p className="font-display text-3xl font-bold text-accent tabular-nums">
+        {volumes.map((volume) => money(volume.locked, tokenOf(volume.token))).join(" + ")}
+      </p>
+      <p className="text-sm text-[#aba3c1]">locked in contracts right now</p>
+    </div>
   );
 }
 

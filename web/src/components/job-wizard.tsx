@@ -2,18 +2,20 @@
 
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { JOB_CATEGORIES } from "@trustlance/indexer/types";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { type Address, isAddress, parseUnits } from "viem";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type Address, formatUnits, isAddress, parseUnits } from "viem";
 import { useAccount, useBalance } from "wagmi";
 import { createJobPlan, faucetPlan, type JobDraft } from "@/lib/actions";
 import { formatDate, percent, plural, sameAddress } from "@/lib/format";
 import { money, useChainTime, useFactoryTerms, useToken, useTokenAccount } from "@/lib/hooks";
+import { type JobTemplate, splitBudget, TEMPLATES } from "@/lib/templates";
 import { useAppConfig } from "./config-provider";
 import { Tally } from "./tally";
 import { useTx } from "./tx";
-import { Button, Field, Person } from "./ui";
+import { Button, Field, Loading, Person } from "./ui";
 
-type Row = { id: number; title: string; amount: string; date: string };
+/** `share` is the weight of a milestone when a total is divided. Without a template all are equal. */
+type Row = { id: number; title: string; amount: string; date: string; share?: number };
 type Draft = {
   title: string;
   category: string;
@@ -42,6 +44,45 @@ const MAX_MILESTONES = 20;
 
 type Errors = Record<string, string>;
 
+// ---------------------------------------------------------------------- draft
+
+const DRAFT_KEY = "trustlance.job-draft";
+
+/** The draft stays in this browser. A stored value from an older version of the form is ignored. */
+function loadDraft(): Draft | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
+    if (!saved || typeof saved !== "object") return null;
+    const sameShape = Object.entries(EMPTY).every(
+      ([key, value]) => typeof saved[key as keyof Draft] === typeof value,
+    );
+    const rowsAreFine =
+      Array.isArray(saved.rows) &&
+      saved.rows.length > 0 &&
+      saved.rows.every(
+        (row) =>
+          typeof row?.id === "number" &&
+          [row.title, row.amount, row.date].every((value) => typeof value === "string"),
+      );
+    return sameShape && rowsAreFine ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(draft: Draft | null) {
+  try {
+    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Without storage the form still works, it just forgets.
+  }
+}
+
+/** Parts of a template the client has not filled in yet, like "[topic]". */
+const PLACEHOLDERS = new Set(TEMPLATES.flatMap(({ description }) => description.match(/\[[^\]]+\]/g) ?? []));
+const openPlaceholders = (text: string) => [...PLACEHOLDERS].filter((part) => text.includes(part));
+
 /** A date means the end of that day where the client lives. */
 const endOfDay = (date: string) => Math.floor(new Date(`${date}T23:59:59`).getTime() / 1000);
 const isoDate = (seconds: number) => {
@@ -63,6 +104,8 @@ function validate(step: number, draft: Draft, decimals: number, now: number, me?
     if (!draft.category) errors.category = "Choose a category.";
     if (draft.description.trim().length < 20)
       errors.description = "Describe the work in at least 20 characters.";
+    const open = openPlaceholders(draft.description);
+    if (open.length > 0) errors.description = `Replace ${open.join(" and ")} with your own words.`;
   }
   if (step === 1) {
     draft.rows.forEach((row, index) => {
@@ -92,10 +135,25 @@ function validate(step: number, draft: Draft, decimals: number, now: number, me?
   return errors;
 }
 
+const never = () => () => {};
+
+/** Waits for the browser, because the server cannot know whether a draft is stored there. */
 export function JobWizard() {
+  const inBrowser = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return inBrowser ? <Wizard /> : <Loading label="Loading the form" />;
+}
+
+function Wizard() {
   const { contracts } = useAppConfig();
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState(EMPTY);
+  const [saved] = useState(loadDraft);
+  const [restored, setRestored] = useState(saved !== null);
+  const [draft, setDraft] = useState(saved ?? EMPTY);
+  const [budget, setBudget] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const { address: me } = useAccount();
   const chainTime = useChainTime();
@@ -110,7 +168,11 @@ export function JobWizard() {
     moved.current = true;
   }, [step]);
 
-  const set = (change: Partial<Draft>) => setDraft((current) => ({ ...current, ...change }));
+  const set = (change: Partial<Draft>) => {
+    const changed = { ...draft, ...change };
+    setDraft(changed);
+    saveDraft(changed);
+  };
   const setRow = (id: number, change: Partial<Row>) =>
     set({ rows: draft.rows.map((row) => (row.id === id ? { ...row, ...change } : row)) });
 
@@ -124,6 +186,44 @@ export function JobWizard() {
   }
 
   const minDate = chainTime ? isoDate(chainTime + 86_400) : undefined;
+
+  // A template replaces the text, so it is only offered while there is no text of the client's own.
+  const showTemplates =
+    !draft.description.trim() || TEMPLATES.some(({ description }) => description === draft.description);
+
+  function applyTemplate(template: JobTemplate) {
+    setErrors({});
+    set({
+      category: template.category,
+      description: template.description,
+      skills: template.skills,
+      rows: template.milestones.map(({ title, share, days }, index) => ({
+        id: index + 1,
+        title,
+        share,
+        amount: "",
+        date: chainTime ? isoDate(chainTime + days * 86_400) : "",
+      })),
+    });
+  }
+
+  function divide() {
+    const total = parseAmount(budget, token.decimals);
+    if (!total) {
+      setErrors({ budget: `Enter an amount above zero with up to ${token.decimals} decimals.` });
+      return;
+    }
+    // Even parts can have many decimals, so they are cut to 4 for ETH and to cents for the test dollar.
+    const smallest = 10n ** BigInt(token.decimals - (draft.currency === "usd" ? 2 : 4));
+    const weights = draft.rows.every((row) => row.share)
+      ? draft.rows.map((row) => row.share!)
+      : draft.rows.map(() => 1);
+    const parts = splitBudget(total, weights, smallest);
+    setErrors({});
+    set({
+      rows: draft.rows.map((row, index) => ({ ...row, amount: formatUnits(parts[index]!, token.decimals) })),
+    });
+  }
 
   return (
     <div className="max-w-3xl">
@@ -145,9 +245,51 @@ export function JobWizard() {
         {STEPS[step]}
       </h2>
 
+      {restored && step === 0 && (
+        <div
+          role="status"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 border-l-4 border-funded pl-4"
+        >
+          <p>This is the draft you started earlier. It is saved only in this browser.</p>
+          <Button
+            variant="quiet"
+            onClick={() => {
+              saveDraft(null);
+              setDraft(EMPTY);
+              setErrors({});
+              setRestored(false);
+            }}
+          >
+            Start over
+          </Button>
+        </div>
+      )}
+
       <form ref={form} noValidate onSubmit={next} className="space-y-6">
         {step === 0 && (
           <>
+            {showTemplates && (
+              <div role="group" aria-label="Templates">
+                <p className="mb-2 text-muted">Start with a template, or write your own.</p>
+                <div className="flex flex-wrap gap-2">
+                  {TEMPLATES.map((template) => (
+                    <button
+                      key={template.name}
+                      type="button"
+                      aria-pressed={template.description === draft.description}
+                      onClick={() => applyTemplate(template)}
+                      className={`min-h-11 rounded-md px-4 font-semibold ${
+                        template.description === draft.description
+                          ? "bg-ink text-canvas"
+                          : "border bg-surface hover:bg-sunken"
+                      }`}
+                    >
+                      {template.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <Field label="Title" error={errors.title}>
               {(props) => (
                 <input
@@ -182,7 +324,7 @@ export function JobWizard() {
               {(props) => (
                 <textarea
                   {...props}
-                  className="field min-h-40"
+                  className="field min-h-48"
                   maxLength={1500}
                   value={draft.description}
                   onChange={(event) => set({ description: event.target.value })}
@@ -237,6 +379,40 @@ export function JobWizard() {
                 )}
               </Field>
             </div>
+            {draft.rows.length > 1 && (
+              <div className="flex flex-wrap items-start gap-3 rounded-lg bg-sunken p-5">
+                <div className="min-w-0 flex-1 basis-56">
+                  <Field
+                    label={`Whole budget in ${token.symbol} (optional)`}
+                    error={errors.budget}
+                    hint={
+                      draft.rows.every((row) => row.share)
+                        ? `Divides it ${draft.rows.map((row) => row.share).join("/")} over the milestones below.`
+                        : "Divides it evenly over the milestones below."
+                    }
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        className="field tabular-nums"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={budget}
+                        onChange={(event) => setBudget(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          divide();
+                        }}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <Button variant="secondary" className="mt-7.5" onClick={divide}>
+                  Divide
+                </Button>
+              </div>
+            )}
             <ol className="space-y-4">
               {draft.rows.map((row, index) => (
                 <li key={row.id}>
@@ -443,10 +619,18 @@ function Review({ draft, back }: { draft: Draft; back: () => void }) {
     action = (
       <Button
         disabled={!terms || terms.paused || balance === undefined || missing}
-        onClick={() =>
-          terms &&
-          review(createJobPlan(config, job, token, terms.feeBps, isToken ? (account?.allowance ?? 0n) : 0n))
-        }
+        onClick={() => {
+          if (!terms) return;
+          const allowance = isToken ? (account?.allowance ?? 0n) : 0n;
+          const plan = createJobPlan(config, job, token, terms.feeBps, allowance);
+          review({
+            ...plan,
+            onSuccess: (receipt) => {
+              saveDraft(null);
+              return plan.onSuccess?.(receipt);
+            },
+          });
+        }}
       >
         Fund with {money(total, token)}
       </Button>

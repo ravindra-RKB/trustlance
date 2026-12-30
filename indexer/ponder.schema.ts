@@ -64,8 +64,11 @@ export const milestone = onchainTable(
     submittedAt: t.bigint(),
     reviewEndsAt: t.bigint(),
     disputeId: t.integer(),
+    /** Set together when the milestone ends. What is missing from the full amount is the platform fee. */
     toClient: t.bigint(),
     toFreelancer: t.bigint(),
+    settledAt: t.bigint(),
+    settledTx: t.hex(),
   }),
   (table) => ({ pk: primaryKey({ columns: [table.jobId, table.position] }) }),
 );

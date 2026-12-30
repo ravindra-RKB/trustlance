@@ -205,6 +205,7 @@ const PAGES = [
   "/dashboard/client",
   "/dashboard/freelancer",
   "/jury",
+  "/proof",
   `/profile/${WALLETS.Freelancer}`,
 ];
 
@@ -224,7 +225,16 @@ for (const theme of ["light", "dark"] as const) {
       items: { id: number }[];
     };
     expect(cases.length, "test (b) opens the dispute whose page is checked here").toBeGreaterThan(0);
-    for (const path of [...PAGES, `/jobs/${items[0]!.id}`, `/jury/${cases[0]!.id}`]) {
+    const finished = (await (
+      await fetch("http://127.0.0.1:42169/api/jobs?status=completed&limit=1")
+    ).json()) as { items: { id: string }[] };
+    expect(finished.items.length, "test (a) finishes a job whose statement is checked here").toBe(1);
+    for (const path of [
+      ...PAGES,
+      `/jobs/${items[0]!.id}`,
+      `/jobs/${finished.items[0]!.id}/receipt`,
+      `/jury/${cases[0]!.id}`,
+    ]) {
       await page.goto(path);
       await settle(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

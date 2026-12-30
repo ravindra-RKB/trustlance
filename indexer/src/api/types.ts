@@ -30,8 +30,11 @@ export type MilestoneDto = {
   submittedAt: string | null;
   reviewEndsAt: string | null;
   disputeId: number | null;
+  /** Final split, set when the milestone ends. The rest of the amount is the platform fee. */
   toClient: string | null;
   toFreelancer: string | null;
+  settledAt: string | null;
+  settledTx: Hex | null;
 };
 
 export type JobSummary = {
@@ -165,10 +168,22 @@ export type ProfileResponse = {
   jobs: JobSummary[];
 };
 
+/** All jobs in one currency, added up. `locked + toFreelancers + toClients + fees` is always `total`. */
+export type VolumeDto = {
+  token: Hex | null;
+  jobs: number;
+  total: string;
+  locked: string;
+  toFreelancers: string;
+  toClients: string;
+  fees: string;
+};
+
 export type StatsResponse = {
   jobs: number;
   openJobs: number;
   milestonesPaid: number;
-  disputesResolved: number;
   jurors: number;
+  volumes: VolumeDto[];
+  rulings: { clientWins: number; freelancerWins: number; split: number };
 };

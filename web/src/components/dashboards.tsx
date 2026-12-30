@@ -7,13 +7,14 @@ import type { ReactNode } from "react";
 import type { Address } from "viem";
 import { useAccount } from "wagmi";
 import { withdrawPlan } from "@/lib/actions";
-import { formatDate, formatDuration, plural } from "@/lib/format";
-import { money, useChainTime, useCredits, useToken } from "@/lib/hooks";
+import { paymentRows, saveFile, toCsv } from "@/lib/export";
+import { money, useChainTime, useCredits, useToken, useTokens } from "@/lib/hooks";
+import { jobTodo } from "@/lib/todo";
 import { useApi } from "./config-provider";
 import { ConnectPrompt } from "./connect-prompt";
 import { JobCard } from "./job-card";
 import { TxButton } from "./tx";
-import { ButtonLink, Empty, LoadError, Loading, Panel } from "./ui";
+import { Button, ButtonLink, Empty, LoadError, Loading, Panel } from "./ui";
 
 export function ClientDashboard() {
   const { address: me } = useAccount();
@@ -39,42 +40,6 @@ export function FreelancerDashboard() {
   return <Dashboard me={me} role="freelancer" />;
 }
 
-/** The one thing this person should do next for a job, or null when it is someone else's turn. */
-function todo(job: JobSummary, role: "client" | "freelancer", now: number): ReactNode {
-  const active = job.status === "active" || job.status === "disputed";
-  if (role === "client") {
-    const delivered = job.milestones.filter((milestone) => milestone.state === "Submitted");
-    if (delivered.length > 0) {
-      const ends = Math.min(...delivered.map((milestone) => Number(milestone.reviewEndsAt)));
-      return ends > now
-        ? `Review ${plural(delivered.length, "delivery", "deliveries")} within ${formatDuration(ends - now)}`
-        : `Review ${plural(delivered.length, "delivery", "deliveries")}. The freelancer can already claim the payment`;
-    }
-    if (
-      active &&
-      job.milestones.some((milestone) => milestone.state === "Funded" && Number(milestone.deadline) < now)
-    ) {
-      return "A deadline passed. Take the money back or give more time";
-    }
-    if (job.status === "open" && job.applicantCount > 0)
-      return `Choose from ${plural(job.applicantCount, "applicant")}`;
-    return null;
-  }
-  if (job.status === "invited") return "You are invited. Accept the job to start";
-  if (
-    job.milestones.some(
-      (milestone) => milestone.state === "Submitted" && Number(milestone.reviewEndsAt) < now,
-    )
-  ) {
-    return "The review period is over. Claim your payment";
-  }
-  const next = job.milestones.find(
-    (milestone) => milestone.state === "Funded" && Number(milestone.deadline) >= now,
-  );
-  if (active && next) return `Deliver “${next.title}” by ${formatDate(next.deadline)}`;
-  return null;
-}
-
 function Dashboard({ me, role }: { me: Address; role: "client" | "freelancer" }) {
   const api = useApi();
   const now = useChainTime();
@@ -97,7 +62,7 @@ function Dashboard({ me, role }: { me: Address; role: "client" | "freelancer" })
 
   const withMoney = items.filter((job) => (credits.get(job.id) ?? 0n) > 0n);
   const ended = (job: JobSummary) => job.status === "completed" || job.status === "cancelled";
-  const entries = items.map((job) => ({ job, note: ended(job) ? null : todo(job, role, now) }));
+  const entries = items.map((job) => ({ job, note: ended(job) ? null : jobTodo(job, role, now) }));
   const waiting = entries.filter(({ note }) => note);
   const running = entries.filter(({ job, note }) => !note && !ended(job));
   const done = entries.filter(({ job }) => ended(job));
@@ -143,6 +108,7 @@ function Dashboard({ me, role }: { me: Address; role: "client" | "freelancer" })
             <Section title="Applied" entries={applied.map((job) => ({ job, note: null }))} />
           )}
           {done.length > 0 && <Section title="Finished" entries={done} />}
+          <PaymentsExport jobs={items} role={role} />
         </>
       )}
     </div>
@@ -172,6 +138,30 @@ function Section({
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Every released payment as a table for a spreadsheet or an accountant. */
+function PaymentsExport({ jobs, role }: { jobs: JobSummary[]; role: "client" | "freelancer" }) {
+  const { tokenOf, ready } = useTokens(jobs.map((job) => job.token));
+  const rows = paymentRows(jobs, tokenOf);
+  if (rows.length < 2) return null;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 border-t pt-6">
+      <div>
+        <h2 className="text-xl font-bold">Payment records</h2>
+        <p className="text-muted">
+          A table with every finished milestone: amounts, fees, dates and transactions.
+        </p>
+      </div>
+      <Button
+        variant="secondary"
+        disabled={!ready}
+        onClick={() => saveFile(`trustlance-${role}-payments.csv`, "text/csv;charset=utf-8", toCsv(rows))}
+      >
+        Download as CSV
+      </Button>
     </section>
   );
 }

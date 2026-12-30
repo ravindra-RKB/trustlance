@@ -16,6 +16,7 @@ import { formatDateTime, formatDuration, percent, plural, sameAddress } from "@/
 import { type EscrowState, money, type Token, useChainTime, useEscrow, useToken } from "@/lib/hooks";
 import { STATUS_INFO } from "@/lib/milestones";
 import { useApi } from "./config-provider";
+import { JobTools } from "./job-tools";
 import { MilestoneItem } from "./milestone-item";
 import { RatingPanel } from "./rating";
 import { SettlementPanel } from "./settlement";
@@ -179,6 +180,7 @@ export function JobView({ escrow }: { escrow: Address }) {
               </Term>
             </dl>
           </Panel>
+          <JobTools job={{ ...job, milestones }} now={now} />
         </aside>
       </div>
     </div>
